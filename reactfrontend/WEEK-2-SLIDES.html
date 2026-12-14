@@ -1,0 +1,2604 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>React Week 2 — State, Forms, Validation, CRUD</title>
+  <style>
+    /* ============================================================
+   React Workshop — Week 2
+   Design: the plan's own arc is break → fix → checkpoint.
+   Two colours carry it. Everything else stays quiet.
+   Break  = hatched rail + the word BREAK IT
+   Repair = dotted rail + the word FIX IT
+   Green  = solid rail + APP WORKS NOW
+   (form + word, never hue alone)
+   ============================================================ */
+
+    :root {
+      --bg: #0F141A;
+      --bg-2: #161E26;
+      --bg-3: #1B242E;
+      --ink: #E4EAF0;
+      --ink-2: #94A3B4;
+      --ink-3: #67788A;
+      --rule: #232E3A;
+      --break: #FF6B5E;
+      --ok: #45C08A;
+
+      --t-com: #5F7185;
+      --t-kw: #8AB4F8;
+      --t-str: #E0A87A;
+      --t-tag: #7FD1C0;
+      --t-num: #B9A5E3;
+      --t-fn: #F0D48A;
+
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono",
+        "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #EFF2F5;
+        --bg-2: #FBFCFD;
+        --bg-3: #E4E9EE;
+        --ink: #131A21;
+        --ink-2: #56677A;
+        --ink-3: #7B8B9C;
+        --rule: #D0D9E1;
+        --break: #C7362A;
+        --ok: #1B7A50;
+
+        --t-com: #78889B;
+        --t-kw: #1B5FBF;
+        --t-str: #96551A;
+        --t-tag: #0B6E60;
+        --t-num: #6B3FA0;
+        --t-fn: #8A6A08;
+      }
+    }
+
+    :root[data-theme="light"] {
+      --bg: #EFF2F5;
+      --bg-2: #FBFCFD;
+      --bg-3: #E4E9EE;
+      --ink: #131A21;
+      --ink-2: #56677A;
+      --ink-3: #7B8B9C;
+      --rule: #D0D9E1;
+      --break: #C7362A;
+      --ok: #1B7A50;
+      --t-com: #78889B;
+      --t-kw: #1B5FBF;
+      --t-str: #96551A;
+      --t-tag: #0B6E60;
+      --t-num: #6B3FA0;
+      --t-fn: #8A6A08;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0F141A;
+      --bg-2: #161E26;
+      --bg-3: #1B242E;
+      --ink: #E4EAF0;
+      --ink-2: #94A3B4;
+      --ink-3: #67788A;
+      --rule: #232E3A;
+      --break: #FF6B5E;
+      --ok: #45C08A;
+      --t-com: #5F7185;
+      --t-kw: #8AB4F8;
+      --t-str: #E0A87A;
+      --t-tag: #7FD1C0;
+      --t-num: #B9A5E3;
+      --t-fn: #F0D48A;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- stage ---------- */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stage {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      transform-origin: center center;
+      background: var(--bg);
+      border: 1px solid var(--rule);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      grid-template-rows: auto 1fr auto;
+      padding: 0;
+    }
+
+    .slide.on {
+      display: grid;
+    }
+
+    /* ---------- chrome ---------- */
+    .top {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      padding: 22px 56px 0 56px;
+      font-family: var(--mono);
+      font-size: 15px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+
+    .top .step {
+      color: var(--ink-2);
+    }
+
+    .top .sep {
+      color: var(--rule);
+    }
+
+    .top .time {
+      margin-left: auto;
+      letter-spacing: .06em;
+    }
+
+    .body {
+      padding: 24px 56px;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 22px;
+    }
+
+    .foot {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 56px 22px 56px;
+      font-family: var(--mono);
+      font-size: 14px;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      min-height: 20px;
+    }
+
+    /* status bar — form-encoded, not hue-encoded */
+    .status {
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .status .rail {
+      width: 8px;
+      border-radius: 1px;
+    }
+
+    .status .txt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status .tag {
+      font-weight: 700;
+    }
+
+    .status .val {
+      color: var(--ink-2);
+      text-transform: none;
+      letter-spacing: .02em;
+      font-size: 14px;
+    }
+
+    .status.ok .rail {
+      background: var(--ok);
+    }
+
+    .status.ok .tag {
+      color: var(--ok);
+    }
+
+    .status.brk .rail {
+      background: repeating-linear-gradient(45deg, var(--break) 0 4px, transparent 4px 8px);
+    }
+
+    .status.brk .tag {
+      color: var(--break);
+    }
+
+    .status.fix .rail {
+      background: repeating-linear-gradient(to bottom, var(--ok) 0 3px, transparent 3px 7px);
+    }
+
+    .status.fix .tag {
+      color: var(--ok);
+    }
+
+    /* ---------- type ---------- */
+    h1.big {
+      font-family: var(--mono);
+      font-size: 68px;
+      line-height: 1.04;
+      letter-spacing: -.03em;
+      margin: 0;
+      font-weight: 700;
+      text-wrap: balance;
+    }
+
+    h2 {
+      font-family: var(--mono);
+      font-size: 42px;
+      line-height: 1.12;
+      letter-spacing: -.025em;
+      margin: 0;
+      font-weight: 700;
+      text-wrap: balance;
+    }
+
+    h3 {
+      font-family: var(--mono);
+      font-size: 26px;
+      line-height: 1.2;
+      letter-spacing: -.01em;
+      margin: 0;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    p.lede {
+      font-size: 25px;
+      line-height: 1.45;
+      margin: 0;
+      color: var(--ink-2);
+      max-width: 62ch;
+    }
+
+    p.note {
+      font-size: 20px;
+      line-height: 1.5;
+      margin: 0;
+      color: var(--ink-2);
+      max-width: 68ch;
+    }
+
+    ul.pts {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    ul.pts>li {
+      font-size: 24px;
+      line-height: 1.4;
+      color: var(--ink);
+      padding-left: 26px;
+      position: relative;
+      max-width: 66ch;
+    }
+
+    ul.pts>li::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: .62em;
+      width: 7px;
+      height: 2px;
+      background: var(--ink-3);
+    }
+
+    ul.pts>li .sub {
+      display: block;
+      font-size: 19px;
+      color: var(--ink-2);
+      margin-top: 5px;
+      line-height: 1.45;
+    }
+
+    ul.tight>li {
+      font-size: 21px;
+    }
+
+    code.i {
+      font-family: var(--mono);
+      font-size: .93em;
+      background: var(--bg-3);
+      color: var(--ink);
+      padding: 2px 7px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    strong {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    em {
+      font-style: italic;
+      color: var(--ink-2);
+    }
+
+    /* ---------- code blocks ---------- */
+    pre {
+      margin: 0;
+      background: var(--bg-2);
+      border: 1px solid var(--rule);
+      border-left: 3px solid var(--rule);
+      border-radius: 4px;
+      padding: 20px 24px;
+      overflow-x: auto;
+    }
+
+    pre code {
+      font-family: var(--mono);
+      font-size: 22px;
+      line-height: 1.5;
+      color: var(--ink);
+      white-space: pre;
+      display: block;
+    }
+
+    pre.sm code {
+      font-size: 18.5px;
+      line-height: 1.5;
+    }
+
+    pre.xs code {
+      font-size: 16.5px;
+      line-height: 1.45;
+    }
+
+    pre.brk {
+      border-left-color: var(--break);
+    }
+
+    pre.good {
+      border-left-color: var(--ok);
+    }
+
+    .t-com {
+      color: var(--t-com);
+      font-style: italic;
+    }
+
+    .t-kw {
+      color: var(--t-kw);
+    }
+
+    .t-str {
+      color: var(--t-str);
+    }
+
+    .t-tag {
+      color: var(--t-tag);
+    }
+
+    .t-num {
+      color: var(--t-num);
+    }
+
+    .t-fn {
+      color: var(--t-fn);
+    }
+
+    .pre-label {
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: 8px;
+    }
+
+    .pre-label.bad {
+      color: var(--break);
+    }
+
+    .pre-label.good {
+      color: var(--ok);
+    }
+
+    .cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .cols.wide {
+      gap: 30px;
+    }
+
+    /* ---------- section cards ---------- */
+    .section-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      height: 100%;
+    }
+
+    .section-num {
+      font-family: var(--mono);
+      font-size: 15px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+
+    .section-card h1 {
+      font-size: 62px;
+    }
+
+    .star {
+      color: var(--ok);
+    }
+
+    /* ---------- callouts ---------- */
+    .callout {
+      display: grid;
+      grid-template-columns: 8px 1fr;
+      gap: 22px;
+      background: var(--bg-2);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 26px 28px 26px 0;
+      align-items: stretch;
+    }
+
+    .callout .bar {
+      background: repeating-linear-gradient(45deg, var(--break) 0 5px, transparent 5px 10px);
+      border-radius: 2px;
+    }
+
+    .callout .inner {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .callout .kicker {
+      font-family: var(--mono);
+      font-size: 14px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--break);
+      font-weight: 700;
+    }
+
+    .callout p {
+      margin: 0;
+      font-size: 23px;
+      line-height: 1.45;
+      color: var(--ink);
+      max-width: 64ch;
+    }
+
+    .callout.info .bar {
+      background: var(--ink-3);
+    }
+
+    .callout.info .kicker {
+      color: var(--ink-2);
+    }
+
+    /* ---------- the loop diagram ---------- */
+    .loop {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .loop .node {
+      font-family: var(--mono);
+      font-size: 19px;
+      background: var(--bg-2);
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      padding: 12px 16px;
+      color: var(--ink);
+    }
+
+    .loop .arrow {
+      color: var(--ink-3);
+      font-family: var(--mono);
+      font-size: 19px;
+    }
+
+    .loop .node.hi {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    /* ---------- table ---------- */
+    .tbl-wrap {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 500px;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 17.5px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      padding: 0 14px 10px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    tbody td {
+      padding: 11px 14px 11px 0;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+      line-height: 1.35;
+    }
+
+    tbody td:first-child {
+      color: var(--ink);
+      width: 47%;
+    }
+
+    tbody td:last-child {
+      color: var(--ink-2);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* ---------- title slide ---------- */
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 100%;
+      gap: 26px;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 16px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+
+    .title-meta {
+      display: flex;
+      gap: 34px;
+      font-family: var(--mono);
+      font-size: 16px;
+      color: var(--ink-2);
+      letter-spacing: .04em;
+      flex-wrap: wrap;
+    }
+
+    .title-meta span {
+      display: flex;
+      gap: 9px;
+      align-items: baseline;
+    }
+
+    .title-meta b {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .roadmap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 34px;
+    }
+
+    .roadmap .rm {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      gap: 14px;
+      align-items: baseline;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 18.5px;
+    }
+
+    .roadmap .rm .n {
+      font-family: var(--mono);
+      color: var(--ink-3);
+      font-size: 15px;
+    }
+
+    .roadmap .rm .t {
+      color: var(--ink);
+    }
+
+    .roadmap .rm .d {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--ink-3);
+    }
+
+    .roadmap .hd {
+      grid-column: 1 / -1;
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      margin-top: 6px;
+    }
+
+    /* ---------- app chrome outside stage ---------- */
+    #bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--rule);
+      z-index: 40;
+    }
+
+    #bar>i {
+      display: block;
+      height: 100%;
+      background: var(--ink-2);
+      width: 0;
+      transition: width .18s ease;
+    }
+
+    #hud {
+      position: fixed;
+      right: 16px;
+      bottom: 14px;
+      z-index: 41;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    #hud button {
+      font: inherit;
+      color: var(--ink-2);
+      background: var(--bg-2);
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      padding: 5px 10px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    #hud button:hover {
+      color: var(--ink);
+      border-color: var(--ink-3);
+    }
+
+    #hud button:focus-visible,
+    #jump:focus-visible,
+    .jrow:focus-visible {
+      outline: 2px solid var(--ok);
+      outline-offset: 2px;
+    }
+
+    #counter {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- notes ---------- */
+    #notes {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 3px;
+      z-index: 39;
+      background: var(--bg-2);
+      border-top: 1px solid var(--rule);
+      padding: 16px 22px 18px;
+      max-height: 34vh;
+      overflow-y: auto;
+      display: none;
+    }
+
+    #notes.on {
+      display: block;
+    }
+
+    #notes .nh {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: 9px;
+    }
+
+    #notes .nb {
+      font-size: 15.5px;
+      line-height: 1.55;
+      color: var(--ink);
+      max-width: 100ch;
+    }
+
+    #notes .nb p {
+      margin: 0 0 8px;
+    }
+
+    #notes .nb p:last-child {
+      margin-bottom: 0;
+    }
+
+    #notes .nb em {
+      color: var(--ink-2);
+    }
+
+    #notes .nb code {
+      font-family: var(--mono);
+      font-size: .92em;
+      background: var(--bg-3);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .nt {
+      display: none;
+    }
+
+    /* ---------- jump menu ---------- */
+    #jump {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--bg);
+      display: none;
+      padding: 30px 40px;
+      overflow-y: auto;
+    }
+
+    #jump.on {
+      display: block;
+    }
+
+    #jump h4 {
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin: 22px 0 8px;
+    }
+
+    #jump h4:first-child {
+      margin-top: 0;
+    }
+
+    .jgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 4px 26px;
+    }
+
+    .jrow {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      gap: 10px;
+      align-items: baseline;
+      padding: 6px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      border: none;
+      background: none;
+      text-align: left;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--ink);
+      width: 100%;
+    }
+
+    .jrow:hover {
+      background: var(--bg-2);
+    }
+
+    .jrow .jn {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .jrow.cur {
+      background: var(--bg-3);
+    }
+
+    .jrow.cur .jn {
+      color: var(--ok);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="viewport">
+    <div id="stage">
+
+      <!-- ══════════════════════════ FRONT MATTER ══════════════════════════ -->
+
+      <section class="slide" data-sec="Front">
+        <div class="top"></div>
+        <div class="body">
+          <div class="title-wrap">
+            <div class="eyebrow">React Workshop · Level 4</div>
+            <h1 class="big">Week 2<br />State, Controlled Forms,<br />Validation &amp; CRUD</h1>
+            <p class="lede">Turn last week's static array into a working app — all in React state, no backend.</p>
+            <div class="title-meta">
+              <span>10 steps</span>
+              <span>2 sessions</span>
+              <span>~4.5 hours</span>
+              <span><b>The app runs at the end of every step.</b></span>
+            </div>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Open on the Week 1 app already running in the browser, side by side with the editor.</p>
+          <p>Set the expectation up front: <em>we never leave the app broken at the end of a step.</em> That means you
+            can stop anywhere if you run out of time, and they can always get back to a working state.</p>
+          <p>Navigation: <code>→</code> next, <code>←</code> back, <code>N</code> these notes, <code>O</code> jump menu,
+            <code>F</code> fullscreen.
+          </p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Front" data-step="Overview">
+        <div class="top"><span class="step">Overview</span></div>
+        <div class="body">
+          <h2>Where we are, where we're going</h2>
+          <div class="cols wide">
+            <div>
+              <div class="pre-label">End of Week 1</div>
+              <ul class="pts tight">
+                <li>A hardcoded array of 3 professionals</li>
+                <li>Props passed parent → child</li>
+                <li><code class="i">.map()</code> renders the cards</li>
+                <li>Nothing on the page can change</li>
+              </ul>
+            </div>
+            <div>
+              <div class="pre-label good">End of Week 2</div>
+              <ul class="pts tight">
+                <li>Add, edit, delete professionals</li>
+                <li>A validated controlled form</li>
+                <li>Live search that filters the list</li>
+                <li>Every card expands independently</li>
+              </ul>
+            </div>
+          </div>
+          <p class="note">Everything in between is one idea: <strong>the screen is a function of state.</strong> Change
+            state, React re-renders.</p>
+          <p class="note"><strong>The stylesheet is provided.</strong> <code class="i">App.css</code> already has every
+            class you'll need — you're writing the JSX and the logic, not the CSS.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Show the finished app for 30 seconds if you have it built. Don't explain it — just let them see where
+            they're heading, then close it.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Front" data-step="Overview">
+        <div class="top"><span class="step">Overview</span><span class="sep">/</span><span>Roadmap</span></div>
+        <div class="body">
+          <h3>Two sessions, ten steps</h3>
+          <div class="roadmap">
+            <div class="hd">Session 1</div>
+            <div class="hd">Session 2</div>
+            <div>
+              <div class="rm"><span class="n">00</span><span class="t">Recap</span><span class="d">10m</span></div>
+              <div class="rm"><span class="n">01</span><span class="t">Event handling</span><span class="d">20m</span>
+              </div>
+              <div class="rm"><span class="n">02</span><span class="t">useState</span><span class="d">30m</span></div>
+              <div class="rm"><span class="n">03</span><span class="t">Conditional rendering</span><span
+                  class="d">25m</span></div>
+              <div class="rm"><span class="n">04</span><span class="t">Lifting state · the key bug</span><span
+                  class="d">35m</span></div>
+              <div class="rm"><span class="n">05</span><span class="t">Search · derived state</span><span
+                  class="d">25m</span></div>
+            </div>
+            <div>
+              <div class="rm"><span class="n">06</span><span class="t">Controlled form: Create</span><span
+                  class="d">45m</span></div>
+              <div class="rm"><span class="n">07</span><span class="t">Validation</span><span class="d">35m</span></div>
+              <div class="rm"><span class="n">08</span><span class="t">Update / Edit</span><span class="d">35m</span>
+              </div>
+              <div class="rm"><span class="n">09</span><span class="t">Consolidate</span><span class="d">20m</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Session 1 ends at Step 5 with a searchable, deletable list. That's a natural stopping point — say so now so
+            nobody panics about pace.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Front" data-step="Where state lives">
+        <div class="top"><span class="step">Overview</span><span class="sep">/</span><span>The finished shape</span>
+        </div>
+        <div class="body">
+          <h3>Three components. Six pieces of state.</h3>
+          <div class="roadmap" style="grid-template-columns:1fr">
+            <div class="rm"><span class="n">App</span><span class="t"><code class="i">professionals</code> · <code
+                  class="i">query</code> · <code class="i">editingId</code></span><span class="d">owns the data</span>
+            </div>
+            <div class="rm"><span class="n">Form</span><span class="t"><code class="i">form</code> · <code
+                  class="i">errors</code></span><span class="d">owns the typing</span></div>
+            <div class="rm"><span class="n">Card</span><span class="t"><code class="i">expanded</code></span><span
+                class="d">owns its own toggle</span></div>
+          </div>
+          <p class="note">Two more values are <strong>calculated</strong> in <code class="i">App</code>, never stored:
+            <code class="i">visible</code> (the filtered list) and <code class="i">editing</code> (the professional
+            being edited).
+          </p>
+          <p class="note">Don't build this now — it's the destination. Every step adds one piece.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Show this once at the start and once again in Step 9 as a recap. Students following along find it much
+            easier when they know which component a piece of state is heading for.</p>
+          <p>The split matters: <code>App</code> owns the list because a card can't delete itself out of a list it
+            doesn't own. The card owns <code>expanded</code> because nobody else cares about it.</p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ STEP 0 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Step 0">
+        <div class="top"><span class="step">Step 0</span><span class="sep">/</span><span>Recap</span><span
+            class="time">10 min</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Step 00</div>
+            <h1>Recap</h1>
+            <p class="lede">Read last week's two files together before touching anything.</p>
+          </div>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Unchanged from week 1</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Open <code>src/App.jsx</code> and <code>src/components/ProfessionalCard.jsx</code> on the projector and
+            read them out loud together. Ten minutes, no new concepts.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 0" data-step="Recap">
+        <div class="top"><span class="step">Step 0</span><span class="sep">/</span><span>Recap</span><span
+            class="time">10 min</span></div>
+        <div class="body">
+          <h2>Week 1 in three ideas</h2>
+          <ul class="pts">
+            <li><strong>Props flow parent → child.</strong> One direction only.</li>
+            <li><strong><code class="i">.map()</code> returns an array of elements.</strong> React renders arrays of
+              elements just fine.</li>
+            <li><strong>Every item in a list needs a <code class="i">key</code>.</strong> We'll come back to this one.
+            </li>
+          </ul>
+          <pre class="sm"><code>&lt;div className="professional-cards-container"&gt;
+  {professional.map((loopedProfessional, index) =&gt; {
+    return (
+      &lt;ProfessionalCard key={index} professional={loopedProfessional} /&gt;
+    );
+  })}
+&lt;/div&gt;</code></pre>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Unchanged from week 1</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Point at <code>key={index}</code> on <code>App.jsx:32</code> and say out loud: <em>"remember this line,
+              we're going to break it on purpose later."</em></p>
+          <p><strong>Don't explain why yet.</strong> The suspense is doing work — the Step 4 demo lands much harder if
+            they've been wondering for two hours.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 0" data-step="Recap">
+        <div class="top"><span class="step">Step 0</span><span class="sep">/</span><span>Recap</span><span
+            class="time">10 min</span></div>
+        <div class="body">
+          <div class="callout">
+            <div class="bar"></div>
+            <div class="inner">
+              <div class="kicker">Teacher setup — do not skip</div>
+              <p><strong>Do NOT add <code class="i">id</code> fields to the seed data yet.</strong></p>
+              <p>The whole key-bug demo in Step 4 depends on them not existing. Ids get introduced in Step 4 as the
+                <em>fix</em>, not up front.
+              </p>
+            </div>
+          </div>
+          <p class="note">If a student adds ids early because they've seen it elsewhere, ask them to hold off — tell
+            them you're going to show why the ids matter rather than just asserting it.</p>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Unchanged from week 1</span></span></div>
+        </div>
+        <div class="nt">
+          <p>This is the highest-consequence line in the whole plan. If ids sneak into the seed data now, the Step 4
+            centrepiece demo simply cannot happen and you lose the best twenty minutes of the workshop.</p>
+          <p>Check their editors during the Step 1 exercise if you're worried.</p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ STEP 1 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Step 1">
+        <div class="top"><span class="step">Step 1</span><span class="sep">/</span><span>Event handling</span><span
+            class="time">20 min</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Step 01</div>
+            <h1>Event handling</h1>
+            <p class="lede">The prerequisite nobody teaches explicitly.</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Everything in Steps 2–8 runs through an event handler. If they're shaky here, every later step gets slower.
+            Twenty minutes now saves an hour later.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 1" data-step="Events">
+        <div class="top"><span class="step">Step 1</span><span class="sep">/</span><span>Event handling</span><span
+            class="time">20 min</span></div>
+        <div class="body">
+          <h2>Pass the function. Don't call it.</h2>
+          <div class="cols">
+            <div>
+              <div class="pre-label good">Correct</div>
+              <pre class="sm good"><code>&lt;button onClick={handleClick}&gt;</code></pre>
+            </div>
+            <div>
+              <div class="pre-label bad">Fires on every render</div>
+              <pre class="sm brk"><code>&lt;button onClick={handleClick()}&gt;</code></pre>
+            </div>
+          </div>
+          <p class="note">The second one <strong>calls</strong> <code class="i">handleClick</code> while React is
+            building the JSX, and hands React whatever it returned — usually <code class="i">undefined</code>. The click
+            does nothing; the handler already ran.</p>
+        </div>
+        <div class="foot">
+          <div class="status brk"><span class="rail"></span><span class="txt"><span class="tag">Break it</span><span
+                class="val">Demo the bug live — let them see the console spam</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Actually write the broken version and let it run. The console fills with logs before anyone clicks anything
+            — that's the moment it clicks.</p>
+          <p>Then ask: <em>"why did it log three times?"</em> → once per card. That ties it back to <code>.map()</code>.
+          </p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 1" data-step="Events">
+        <div class="top"><span class="step">Step 1</span><span class="sep">/</span><span>Event handling</span><span
+            class="time">20 min</span></div>
+        <div class="body">
+          <h2>Passing arguments</h2>
+          <pre><code>&lt;button onClick={() =&gt; handleDelete(id)}&gt;Delete&lt;/button&gt;</code></pre>
+          <p class="note">You need an argument, but you can't call the function. So you hand React a <strong>new
+              function that does the calling</strong> — the arrow wrapper. React calls the wrapper on click; the wrapper
+            calls <code class="i">handleDelete(id)</code>.</p>
+          <ul class="pts tight">
+            <li><code class="i">e.target</code> — the DOM element the event came from</li>
+            <li><code class="i">e.target.value</code> — what's currently in an input</li>
+            <li><strong>camelCase</strong>: <code class="i">onClick</code>, not <code class="i">onclick</code></li>
+          </ul>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Explain <em>why</em> the arrow wrapper is needed, don't just show the syntax. The mental model is "React
+            needs something to call later" — an arrow function is how you delay a call.</p>
+          <p><code>e.target.value</code> is a deposit you'll withdraw in Step 5 and again in Step 6. Mention that.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 1" data-step="Events">
+        <div class="top"><span class="step">Step 1</span><span class="sep">/</span><span>Event handling</span><span
+            class="time">20 min</span></div>
+        <div class="body">
+          <h3>Exercise</h3>
+          <h2>Add a "Contact" button to <code class="i">ProfessionalCard</code> that logs that professional's name.</h2>
+          <pre class="sm good"><code>function handleContact() {
+  alert(`Contacting ${professional.name}`);
+}
+
+&lt;button type="button" className="btn" onClick={handleContact}&gt;
+  Contact
+&lt;/button&gt;</code></pre>
+          <p class="note">Expect the <code class="i">onClick={fn()}</code> mistake at least once — that's the point.</p>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Cards have a button that alerts the log</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Walk the room. The two things you'll see: calling instead of passing, and forgetting that
+            <code>professional</code> is already in scope inside the component.
+          </p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ STEP 2 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Step 2">
+        <div class="top"><span class="step">Step 2</span><span class="sep">/</span><span>useState</span><span
+            class="time">30 min</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Step 02</div>
+            <h1>useState</h1>
+            <p class="lede">Start with the failure, not the API.</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Resist introducing <code>useState</code> first. The whole step works better if they feel the problem for
+            two minutes before they meet the solution.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 2" data-step="useState">
+        <div class="top"><span class="step">Step 2</span><span class="sep">/</span><span>useState</span><span
+            class="time">30 min</span></div>
+        <div class="body">
+          <h2>Why a plain variable isn't enough</h2>
+          <pre class="brk"><code>let count = 0;
+// button: onClick={() =&gt; { count++; console.log(count) }}</code></pre>
+          <p class="lede">The console number climbs. The screen never changes.</p>
+          <p class="note">The variable updates fine — that was never the problem. The problem is that <strong>nothing
+              tells React to render again</strong>. That's what <code class="i">useState</code> is for.</p>
+        </div>
+        <div class="foot">
+          <div class="status brk"><span class="rail"></span><span class="txt"><span class="tag">Break it</span><span
+                class="val">Click it five times. Console 5, screen 0.</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Type this live and click the button five or six times with the console open next to the app. Let the gap
+            sit there for a beat before you say anything.</p>
+          <p>Ask the room: <em>"the variable is 5. Why is the screen still 0?"</em> Take answers. Someone will get close
+            to "the function didn't run again."</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 2" data-step="useState">
+        <div class="top"><span class="step">Step 2</span><span class="sep">/</span><span>useState</span><span
+            class="time">30 min</span></div>
+        <div class="body">
+          <h2>The fix</h2>
+          <pre class="good"><code>const [count, setCount] = useState(0);</code></pre>
+          <ul class="pts">
+            <li><strong>Array destructuring</strong> — <code class="i">useState</code> returns a pair: the current
+              value, and a function to change it.</li>
+            <li><strong>Naming convention</strong> — <code class="i">x</code> / <code class="i">setX</code>. Everyone
+              follows it; follow it too.</li>
+            <li><strong>The argument is the initial value</strong> — used on the first render only, ignored after that.
+            </li>
+          </ul>
+          <p class="note">Calling <code class="i">setCount</code> does two things: it stores the new value, <em>and</em>
+            it tells React to render this component again.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>The "initial value is ignored after the first render" point pre-empts a question that always comes: <em>"if
+              useState(0) runs every render, why doesn't it reset to 0?"</em></p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 2" data-step="useState">
+        <div class="top"><span class="step">Step 2</span><span class="sep">/</span><span>useState</span><span
+            class="time">30 min</span></div>
+        <div class="body">
+          <div class="callout info">
+            <div class="bar"></div>
+            <div class="inner">
+              <div class="kicker">Rules of hooks</div>
+              <p><strong>Call hooks at the top level of a component. Only there.</strong></p>
+              <p>Never inside <code class="i">if</code>, never inside loops, never inside nested functions.</p>
+            </div>
+          </div>
+          <p class="note">React tracks state by <strong>call order</strong>, not by name. If a hook is skipped on one
+            render, every hook after it shifts by one and reads the wrong state.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Say this the moment <code>useState</code> appears — not later, not as a footnote.</p>
+          <p>The "React counts hooks by order" explanation is worth the sixty seconds. Without it the rule sounds
+            arbitrary, and arbitrary rules get broken.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 2" data-step="useState">
+        <div class="top"><span class="step">Step 2</span><span class="sep">/</span><span>useState</span><span
+            class="time">30 min</span></div>
+        <div class="body">
+          <h2>State updates are async</h2>
+          <pre class="brk"><code>setCount(count + 1);
+console.log(count); // still the OLD value</code></pre>
+          <p class="note"><code class="i">setCount</code> doesn't reach into the variable and change it. <code
+              class="i">count</code> is a <strong>const</strong> — it holds the value for <em>this</em> render and never
+            changes. The new value shows up in the next render, as a new <code class="i">count</code>.</p>
+        </div>
+        <div class="foot">
+          <div class="status brk"><span class="rail"></span><span class="txt"><span class="tag">Break it</span><span
+                class="val">Show it. Don't just mention it.</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Run it. The log showing the old value is genuinely surprising and they will hit it in their own code within
+            the hour.</p>
+          <p>The <code>const</code> observation is the key insight — it's right there in the code they already wrote,
+            and it makes "async" feel less like magic.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 2" data-step="useState">
+        <div class="top"><span class="step">Step 2</span><span class="sep">/</span><span>useState</span><span
+            class="time">30 min</span></div>
+        <div class="body">
+          <h2>The updater form</h2>
+          <div class="cols">
+            <div>
+              <div class="pre-label bad">Increments by 1</div>
+              <pre class="sm brk"><code>setCount(count + 1);
+setCount(count + 1);</code></pre>
+            </div>
+            <div>
+              <div class="pre-label good">Increments by 2</div>
+              <pre class="sm good"><code>setCount(prev =&gt; prev + 1);
+setCount(prev =&gt; prev + 1);</code></pre>
+            </div>
+          </div>
+          <p class="note">On the left, <code class="i">count</code> is the same stale value both times — both calls say
+            "set it to 1." On the right, each update receives whatever the previous one produced.</p>
+          <p class="note"><strong>Rule of thumb:</strong> if the new value depends on the old value, use the function
+            form.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Demo it — write the double call, click once, watch it go up by 1. Then swap in the updater form and click
+            again.</p>
+          <p>This rule of thumb pays off in every single step from here on: <code>.filter</code>, <code>.map</code>, and
+            spread all derive the new state from the old one.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 2" data-step="useState">
+        <div class="top"><span class="step">Step 2</span><span class="sep">/</span><span>useState</span><span
+            class="time">30 min</span></div>
+        <div class="body">
+          <h3>Exercise</h3>
+          <h2>Build a working counter component.</h2>
+          <p class="note">Up, down, and a reset. Small enough that everyone finishes, big enough that the async gotcha
+            shows up if they try <code class="i">setCount(count + 1)</code> twice.</p>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Counter demo alongside the cards</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Leave the counter on the page for now — it's a harmless sandbox they can keep poking at. Delete it whenever
+            it starts being clutter.</p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ STEP 3 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Step 3">
+        <div class="top"><span class="step">Step 3</span><span class="sep">/</span><span>Conditional
+            rendering</span><span class="time">25 min</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Step 03</div>
+            <h1>Conditional<br />rendering</h1>
+            <p class="lede">Three tools, one trap.</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>This step looks small but it's load-bearing: Step 5's empty state, Step 7's error messages and Step 8's
+            two-mode button are all just conditional rendering.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 3" data-step="Conditionals">
+        <div class="top"><span class="step">Step 3</span><span class="sep">/</span><span>Conditional
+            rendering</span><span class="time">25 min</span></div>
+        <div class="body">
+          <h2>Three tools</h2>
+          <div>
+            <div class="pre-label">Ternary — one or the other</div>
+            <pre class="sm"><code>{isOpen ? &lt;Full /&gt; : &lt;Short /&gt;}</code></pre>
+          </div>
+          <div>
+            <div class="pre-label">&amp;&amp; — show it or show nothing</div>
+            <pre class="sm"><code>{error &amp;&amp; &lt;p&gt;{error}&lt;/p&gt;}</code></pre>
+          </div>
+          <div>
+            <div class="pre-label">Early return — bail out of the whole component</div>
+            <pre class="sm"><code>if (!professional) return null;</code></pre>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Note that you can't use an <code>if</code> statement inside JSX — that's why the ternary shows up so much
+            in React code. <code>if</code> is fine <em>above</em> the <code>return</code>.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 3" data-step="Conditionals">
+        <div class="top"><span class="step">Step 3</span><span class="sep">/</span><span>Conditional
+            rendering</span><span class="time">25 min</span></div>
+        <div class="body">
+          <h2>A literal <code class="i">0</code> appears on your page</h2>
+          <div class="cols">
+            <div>
+              <div class="pre-label bad">Renders "0" when empty</div>
+              <pre class="sm brk"><code>{items.length &amp;&amp; &lt;List /&gt;}</code></pre>
+            </div>
+            <div>
+              <div class="pre-label good">Renders nothing when empty</div>
+              <pre class="sm good"><code>{items.length &gt; 0 &amp;&amp; &lt;List /&gt;}</code></pre>
+            </div>
+          </div>
+          <p class="note"><code class="i">&amp;&amp;</code> returns the <em>left side</em> when it's falsy — and that's
+            the number <code class="i">0</code>, not <code class="i">false</code>. React skips <code
+              class="i">false</code>, <code class="i">null</code> and <code class="i">undefined</code>, but <code
+              class="i">0</code> is a perfectly good thing to render, so it renders it.</p>
+          <p class="note"><strong>Always give <code class="i">&amp;&amp;</code> a real boolean on the left.</strong></p>
+        </div>
+        <div class="foot">
+          <div class="status brk"><span class="rail"></span><span class="txt"><span class="tag">Break it</span><span
+                class="val">This one comes back in Step 5</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Empty the array live so the stray <code>0</code> appears on screen. It's a genuinely funny bug and it
+            sticks.</p>
+          <p>Flag it forward: <em>"you're going to see this again in about half an hour when we build the empty
+              state."</em></p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 3" data-step="Conditionals">
+        <div class="top"><span class="step">Step 3</span><span class="sep">/</span><span>Conditional
+            rendering</span><span class="time">25 min</span></div>
+        <div class="body">
+          <h3>Exercise — Steps 2 + 3 together</h3>
+          <h2>"Show info / Hide info" on the card description.</h2>
+          <pre class="xs"><code>const [expanded, setExpanded] = useState(false);
+
+&lt;button
+  type="button"
+  className="link-button"
+  onClick={() =&gt; setExpanded(!expanded)}
+&gt;
+  {expanded ? "Hide info" : "Show info"}
+&lt;/button&gt;
+
+{expanded &amp;&amp; (
+  &lt;p className="professional-description"&gt;{professional.description}&lt;/p&gt;
+)}</code></pre>
+          <p class="note">Put the state <strong>inside <code class="i">ProfessionalCard</code></strong>. Both tools from
+            this step in six lines: a <strong>ternary</strong> picks the button label, and <strong><code
+                class="i">&amp;&amp;</code></strong> shows the description or nothing at all.</p>
+          <div class="callout info">
+            <div class="bar"></div>
+            <div class="inner">
+              <div class="kicker">Why this matters beyond the exercise</div>
+              <p>Every card now owns <strong>its own local state</strong> — and that's exactly what makes the Step 4 bug
+                visible.</p>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Every card shows and hides its own description</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Make sure everyone actually gets this working — the Step 4 centrepiece is built directly on top of it.</p>
+          <p>Good moment to point out that three cards each have their own <code>expanded</code>, from one
+            <code>useState</code> line. State belongs to the <em>instance</em>, not the function.
+          </p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ STEP 4 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Step 4">
+        <div class="top"><span class="step">Step 4</span><span class="sep">/</span><span>Lifting state · the key
+            bug</span><span class="time">35 min</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Step 04 <span class="star">★</span></div>
+            <h1>Lifting state up,<br />delete, and the key bug</h1>
+            <p class="lede">The centrepiece demo. Don't rush this one.</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>If you only nail one step today, nail this one. It's the payoff for the line you flagged in Step 0.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 4" data-step="4a — Lift">
+        <div class="top"><span class="step">Step 4a</span><span class="sep">/</span><span>Move the array into
+            state</span><span class="time">35 min</span></div>
+        <div class="body">
+          <h2>The array becomes state</h2>
+          <pre><code>const [professionals, setProfessionals] = useState([...]);</code></pre>
+          <h3>Ask the room: why does this live in <code class="i">App</code> and not in <code
+              class="i">ProfessionalCard</code>?</h3>
+          <p class="lede">Because a card can't delete itself out of a list it doesn't own.</p>
+          <p class="note"><strong>Whoever owns the data owns the state.</strong> When several components need the same
+            data, it moves up to their closest shared parent. That's <strong>lifting state up</strong>.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Actually ask the question and wait. Don't answer it for them — this is the one architectural idea in the
+            whole session and it lands better as a conclusion they reach.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 4" data-step="4b — Delete">
+        <div class="top"><span class="step">Step 4b</span><span class="sep">/</span><span>Delete</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <h2>Pass a callback down</h2>
+          <pre
+            class="sm"><code>&lt;ProfessionalCard professional={p} onDelete={() =&gt; handleDelete(index)} /&gt;</code></pre>
+          <div class="cols">
+            <div>
+              <div class="pre-label bad">Mutates — never do this</div>
+              <pre class="xs brk"><code>professionals.splice(i, 1);</code></pre>
+            </div>
+            <div>
+              <div class="pre-label good">Produces a new array</div>
+              <pre class="xs good"><code>professionals.filter(...)</code></pre>
+            </div>
+          </div>
+          <p class="note"><strong>The immutability rule: never change state in place. Always produce a new
+              value.</strong> React decides whether to re-render by checking whether the value is a <em>different</em>
+            array — mutating the old one leaves it looking identical, so nothing happens on screen.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Data flows down as props; events flow back up as callbacks. Say that phrase now — you'll reuse it in Step
+            6d.</p>
+          <p><code>.splice()</code> vs <code>.filter()</code> is worth a minute: one changes the array you already have,
+            the other hands you a new one. Same for <code>.push()</code> vs spread.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 4" data-step="4c — Break">
+        <div class="top"><span class="step">Step 4c</span><span class="sep">/</span><span>The bug</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <h2>Break it — on purpose</h2>
+          <ul class="pts">
+            <li><strong>1.</strong> Click <em>Show info</em> on the <em>third</em> card.</li>
+            <li><strong>2.</strong> Delete the <em>first</em> one.</li>
+            <li><strong>3.</strong> The wrong card is showing its description.</li>
+          </ul>
+          <p class="lede">Local state stuck to a <strong>position</strong> instead of a <strong>person</strong>.</p>
+          <p class="note">React was told each card's identity is its index. Delete index 0 and everyone shuffles up a
+            slot — so React thinks card #2 is "still the same card, with new text," and leaves its <code
+              class="i">expanded</code> state exactly where it was.</p>
+        </div>
+        <div class="foot">
+          <div class="status brk"><span class="rail"></span><span class="txt"><span class="tag">Break it</span><span
+                class="val">This is the line you flagged in Step 0</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Do this slowly on the projector. Show info on card 3, pause, delete card 1, pause. Let them see it before you
+            explain it.</p>
+          <p>Call back explicitly: <em>"remember the line I told you to remember?"</em> Then scroll to
+            <code>key={index}</code>.
+          </p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 4" data-step="4d — Fix">
+        <div class="top"><span class="step">Step 4d</span><span class="sep">/</span><span>The fix</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <h2>Give every professional an <code class="i">id</code></h2>
+          <pre class="xs good"><code>&lt;ProfessionalCard
+  key={professional.id}
+  professional={professional}
+  onDelete={handleDelete}
+/&gt;
+
+// in the card — the arrow wrapper supplies the argument
+&lt;button onClick={() =&gt; onDelete(professional.id)}&gt;Delete&lt;/button&gt;
+
+// in App
+function handleDelete(id) {
+  setProfessionals(prev =&gt; prev.filter(p =&gt; p.id !== id));
+}</code></pre>
+          <p class="note">Same click, same list — but now React can tell which card is which, so the expanded state
+            follows the right person.</p>
+        </div>
+        <div class="foot">
+          <div class="status fix"><span class="rail"></span><span class="txt"><span class="tag">Fix it</span><span
+                class="val">Re-run the exact same steps and watch it behave</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Repeat the identical demo from 4c after the fix — show info on the third, delete the first. Seeing the same
+            actions produce the right result is what closes the loop.</p>
+          <p>Note that this is also the first use of the updater form from Step 2 in real code.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 4" data-step="4d — Fix">
+        <div class="top"><span class="step">Step 4</span><span class="sep">/</span><span>The lesson</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <h1 class="big">A key is React's answer to<br />"which item is this?"</h1>
+          <p class="lede">Identity, not position.</p>
+          <p class="note">Index is fine only when the list never reorders, never filters and never deletes. That
+            describes your list for exactly one week.</p>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Delete works; expansion follows the right card</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Worth writing on the board and leaving up for the rest of the session.</p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ STEP 5 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Step 5">
+        <div class="top"><span class="step">Step 5</span><span class="sep">/</span><span>Search · derived
+            state</span><span class="time">25 min</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Step 05</div>
+            <h1>Search and<br />derived state</h1>
+            <p class="lede">The first controlled input — and the most common architecture mistake in React.</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>The <code>&lt;h1&gt;</code> has said "Search Professionals" since week 1 (<code>App.jsx:28</code>). This
+            step finally makes the page honest — worth pointing out, it gets a laugh.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 5" data-step="Search">
+        <div class="top"><span class="step">Step 5</span><span class="sep">/</span><span>Search · derived
+            state</span><span class="time">25 min</span></div>
+        <div class="body">
+          <h2>Your first controlled input</h2>
+          <pre class="xs"><code>const [query, setQuery] = useState("");
+
+&lt;input
+  className="search-input"
+  type="search"
+  value={query}
+  onChange={(e) =&gt; setQuery(e.target.value)}
+  placeholder="Search by name…"
+  aria-label="Search professionals by name"
+/&gt;</code></pre>
+          <p class="note">The input's <code class="i">value</code> comes <em>from</em> state, and every keystroke puts
+            it <em>back</em> into state. That round trip is the whole idea — we'll take it apart properly in Step 6.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Don't over-explain controlled inputs here — Step 6a does that properly with the frozen-input demo. Right
+            now you just need a working search box.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 5" data-step="Search">
+        <div class="top"><span class="step">Step 5</span><span class="sep">/</span><span>Search · derived
+            state</span><span class="time">25 min</span></div>
+        <div class="body">
+          <h2>Filter during render</h2>
+          <pre class="good"><code>const visible = professionals.filter(p =&gt;
+  p.name.toLowerCase().includes(query.toLowerCase())
+);</code></pre>
+          <p class="lede">No second piece of state. Just a <code class="i">const</code>.</p>
+          <p class="note">It's recalculated on every render — which is exactly what you want, because every render means
+            something changed.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Then map over <code>visible</code> instead of <code>professionals</code>. One-word change in the JSX.</p>
+          <p>Someone always asks whether recalculating on every render is slow. Answer: for a list this size, no — and
+            don't optimise it until you've measured. <code>useMemo</code> is a week 3+ conversation.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 5" data-step="Search">
+        <div class="top"><span class="step">Step 5</span><span class="sep">/</span><span>Search · derived
+            state</span><span class="time">25 min</span></div>
+        <div class="body">
+          <h2>The anti-pattern, taught deliberately</h2>
+          <pre class="brk"><code>const [filtered, setFiltered] = useState([]);</code></pre>
+          <h3>Ask: what happens if you delete a professional while a search is active?</h3>
+          <p class="lede">The filtered copy goes stale. Two sources of truth, and they drift.</p>
+        </div>
+        <div class="foot">
+          <div class="status brk"><span class="rail"></span><span class="txt"><span class="tag">Break it</span><span
+                class="val">Search, delete, watch the ghost card stay</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Build it the wrong way for two minutes if you have time — the deleted card lingering in the filtered list
+            is a much better argument than anything you can say.</p>
+          <p>Every student will reach for this instinct at some point. Naming it now means you can just say "derived
+            state" later instead of re-explaining.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 5" data-step="Search">
+        <div class="top"><span class="step">Step 5</span><span class="sep">/</span><span>Search · derived
+            state</span><span class="time">25 min</span></div>
+        <div class="body">
+          <h1 class="big">If you can calculate it<br />from existing state,<br />don't store it.</h1>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Board-worthy. This one sentence prevents an entire category of bug and comes up again in Step 8 with the
+            edit form.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 5" data-step="Search">
+        <div class="top"><span class="step">Step 5</span><span class="sep">/</span><span>Search · derived
+            state</span><span class="time">25 min</span></div>
+        <div class="body">
+          <h2>The empty state</h2>
+          <pre
+            class="good"><code>{visible.length === 0 &amp;&amp; &lt;p&gt;No professionals found&lt;/p&gt;}</code></pre>
+          <p class="note">Note <code class="i">=== 0</code>, not a bare <code class="i">visible.length</code> — the trap
+            from Step 3, showing up in real code exactly as promised.</p>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Searchable, deletable list</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Have them type <code>zzz</code> into the search box to see it. Then delete every professional one by one —
+            the same message covers both "nothing matches" and "nothing exists."</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 5" data-step="Session break">
+        <div class="top"><span class="step">End of session 1</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Checkpoint</div>
+            <h1>A searchable,<br />deletable list.</h1>
+            <p class="lede">Covered: events, <code class="i">useState</code>, conditional rendering, lifting state up,
+              keys, immutability, derived state.</p>
+            <p class="note">Next session: the form. Create, validate, then edit — and the app is done.</p>
+          </div>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Natural stopping point</span></span></div>
+        </div>
+        <div class="nt">
+          <p>If you're running long, this is the place to stop — everything after here is a coherent second session.</p>
+          <p>Ask them to come back with the app in a working state. Tell them to commit it.</p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ SESSION 2 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Session 2">
+        <div class="top"><span class="step">Session 2</span></div>
+        <div class="body">
+          <div class="title-wrap">
+            <div class="eyebrow">React Workshop · Level 4 · Week 2</div>
+            <h1 class="big">Session 2<br />Forms, validation,<br />and editing</h1>
+            <div class="title-meta">
+              <span>Steps <b>06 – 09</b></span>
+              <span><b>~2.5 hours</b></span>
+            </div>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Start with a five-minute recap: everything on screen comes from state, and state only changes through a
+            setter.</p>
+          <p>Good moment to do the React DevTools tour from Step 9 if you'd rather front-load it — it makes the whole
+            form section easier to debug.</p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ STEP 6 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Step 6">
+        <div class="top"><span class="step">Step 6</span><span class="sep">/</span><span>Controlled form:
+            Create</span><span class="time">45 min</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Step 06</div>
+            <h1>Controlled form:<br />Create</h1>
+            <p class="lede">React is the source of truth, not the DOM.</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Budget-wise this is the step most likely to overrun. If you're behind, 6a and 6b are non-negotiable; 6d can
+            slip.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 6" data-step="6a — One field">
+        <div class="top"><span class="step">Step 6a</span><span class="sep">/</span><span>One field first</span><span
+            class="time">45 min</span></div>
+        <div class="body">
+          <h2>The frozen input</h2>
+          <pre class="brk"><code>&lt;input value={name} /&gt;   {/* no onChange */}</code></pre>
+          <p class="lede">Type into it. Nothing happens.</p>
+          <p class="note">The keystrokes are reaching the input fine. But React re-renders and puts <code
+              class="i">value</code> back to whatever state says — so the browser's own copy is overwritten instantly.
+            <strong>State wins.</strong>
+          </p>
+        </div>
+        <div class="foot">
+          <div class="status brk"><span class="rail"></span><span class="txt"><span class="tag">Break it</span><span
+                class="val">Let them try to type. That's the "aha".</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Have the whole room try to type into it at once. The frozen input is a strong physical demonstration of
+            "React owns this."</p>
+          <p>React logs a warning about this in the console too — worth showing them that React usually tells you what's
+            wrong.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 6" data-step="6a — One field">
+        <div class="top"><span class="step">Step 6a</span><span class="sep">/</span><span>The controlled
+            loop</span><span class="time">45 min</span></div>
+        <div class="body">
+          <h2>The controlled loop</h2>
+          <div class="loop">
+            <span class="node">state</span><span class="arrow">→</span>
+            <span class="node">value</span><span class="arrow">→</span>
+            <span class="node">user types</span><span class="arrow">→</span>
+            <span class="node">onChange</span><span class="arrow">→</span>
+            <span class="node">setState</span><span class="arrow">→</span>
+            <span class="node hi">re-render</span>
+          </div>
+          <p class="lede">Then straight back to the start.</p>
+          <p class="note">An input without <code class="i">onChange</code> breaks the loop — that's the frozen input. An
+            input without <code class="i">value</code> leaves the DOM in charge, and React has no idea what's in it.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Draw this on the board rather than just showing the slide. They'll refer back to it for the rest of the
+            session.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 6" data-step="6b — One object">
+        <div class="top"><span class="step">Step 6b</span><span class="sep">/</span><span>Multiple fields</span><span
+            class="time">45 min</span></div>
+        <div class="body">
+          <h2>One state object, one handler</h2>
+          <pre class="xs"><code>const EMPTY_FORM = { name: "", title: "", email: "", description: "" };
+
+const [form, setForm] = useState(EMPTY_FORM);
+
+function handleChange(e) {
+  setForm(prev =&gt; ({ ...prev, [e.target.name]: e.target.value }));
+}</code></pre>
+          <p class="note">Every input gets a <code class="i">name</code> attribute matching its key, and they all share
+            <code class="i">handleChange</code>. Adding a fifth field costs one input and one key — no new handler.
+          </p>
+          <p class="note"><code class="i">email</code> is in there from the start, so Step 7's regex rule has something
+            to check. A field in the JSX but missing from <code class="i">EMPTY_FORM</code> starts uncontrolled and
+            React warns.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Contrast briefly with three separate <code>useState</code> calls — that works too and is arguably clearer
+            for two fields. The object pays off as the form grows, and it's what makes Step 8's edit mode a one-liner.
+          </p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 6" data-step="6b — One object">
+        <div class="top"><span class="step">Step 6b</span><span class="sep">/</span><span>Two syntax traps</span><span
+            class="time">45 min</span></div>
+        <div class="body">
+          <h2>Slow down on these two</h2>
+          <div>
+            <div class="pre-label">Computed property name</div>
+            <pre class="sm"><code>{ [e.target.name]: e.target.value }</code></pre>
+            <p class="note">The square brackets mean "<em>evaluate this, then use the result as the key</em>." Without
+              them you'd literally create a key called <code class="i">"e.target.name"</code>.</p>
+          </div>
+          <div>
+            <div class="pre-label">Parens around a returned object</div>
+            <pre class="sm"><code>prev =&gt; ({ ...prev })</code></pre>
+            <p class="note">Without the parens, JavaScript reads <code class="i">{</code> as the start of a function
+              body, not an object. The parens say "this is a value, return it."</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Both of these are new JavaScript for most of the room, not React. Say that explicitly — it stops them
+            filing it under "React is weird."</p>
+          <p>Show the missing-parens version failing. The error is confusing enough that recognising it once is worth a
+            lot.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 6" data-step="6c — Submit">
+        <div class="top"><span class="step">Step 6c</span><span class="sep">/</span><span>Submitting</span><span
+            class="time">45 min</span></div>
+        <div class="body">
+          <h2><code class="i">onSubmit</code> on the form — not <code class="i">onClick</code> on the button</h2>
+          <ul class="pts">
+            <li>Enter key submits the form. A click handler on the button misses that entirely.</li>
+            <li>You get browser and screen-reader form behaviour for free.</li>
+          </ul>
+          <pre class="brk"><code>function handleSubmit(e) {
+  e.preventDefault();   // without this, the page reloads
+  ...
+}</code></pre>
+          <p class="note">The default behaviour of a form submit is a full page navigation. In a single-page app that
+            wipes every piece of state you have.</p>
+        </div>
+        <div class="foot">
+          <div class="status brk"><span class="rail"></span><span class="txt"><span class="tag">Break it</span><span
+                class="val">Leave preventDefault out once. Let the page reload.</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Genuinely let it happen — add three professionals first, then submit without <code>preventDefault</code>
+            and watch all of them vanish on reload. It's the fastest way to make the line memorable.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 6" data-step="6c — Submit">
+        <div class="top"><span class="step">Step 6c</span><span class="sep">/</span><span>Append immutably</span><span
+            class="time">45 min</span></div>
+        <div class="body">
+          <h2>Add to the list, then clear the form</h2>
+          <pre class="xs good"><code>// in App
+setProfessionals(prev =&gt; [...prev, { ...form, id: crypto.randomUUID() }]);
+
+// in the form, after onSubmit(form)
+setForm(initialValues);
+setErrors({});</code></pre>
+          <ul class="pts tight">
+            <li><code class="i">[...prev, newItem]</code> — a new array, not <code class="i">.push()</code></li>
+            <li><code class="i">{ ...form }</code> — a copy, so later edits to the form don't reach into the list</li>
+            <li><code class="i">crypto.randomUUID()</code> — a real id, so the Step 4 fix keeps working</li>
+          </ul>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>The <code>{ ...form }</code> copy is subtle and worth ten seconds: without it, the object in the list and
+            the object in form state are the same object, and typing in the form would mutate the card.</p>
+          <p>Resetting the form is easy to forget. It's also the first time they'll see setting state back to its
+            initial value.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 6" data-step="6d — Extract">
+        <div class="top"><span class="step">Step 6d</span><span class="sep">/</span><span>Extract the
+            component</span><span class="time">45 min</span></div>
+        <div class="body">
+          <h2>Extract <code class="i">ProfessionalForm</code> — now, not later</h2>
+          <pre class="xs"><code>&lt;ProfessionalForm
+  initialValues={EMPTY_FORM}
+  isEditing={false}
+  onSubmit={handleSubmit}
+  onCancel={handleCancel}
+/&gt;
+
+function ProfessionalForm({ initialValues, isEditing, onSubmit, onCancel }) {
+  const [form, setForm] = useState(initialValues);
+  ...
+}</code></pre>
+          <p class="lede">Data down as props. Events up as callbacks.</p>
+          <p class="note"><code class="i">isEditing</code> and <code class="i">onCancel</code> do nothing yet — Step 8
+            switches them on. Wiring them now means the edit step is purely additive.</p>
+          <div class="callout info">
+            <div class="bar"></div>
+            <div class="inner">
+              <div class="kicker">Timing matters here</div>
+              <p>Right now the form owns <strong>one</strong> piece of state, so moving it is cheap. After Step 7 it
+                owns two and has validation wired through it, and the extraction turns into a refactor that eats fifteen
+                minutes.</p>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Create + Read + Delete</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Don't let this slide — it's a deliberate ordering decision, not a nice-to-have.</p>
+          <p>Callback props are the same pattern as <code>onDelete</code> in Step 4b. Point at that similarity:
+            <em>"you've already done this once."</em>
+          </p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ STEP 7 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Step 7">
+        <div class="top"><span class="step">Step 7</span><span class="sep">/</span><span>Validation</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Step 07</div>
+            <h1>Validation</h1>
+            <p class="lede">Mostly not a React problem.</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>The framing of this step is the point: validation is a pure function over data. React only decides
+            <em>when</em> to run it and <em>where</em> to show the result.
+          </p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 7" data-step="7a — Pure function">
+        <div class="top"><span class="step">Step 7a</span><span class="sep">/</span><span>Plain JavaScript</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <h2>Write it outside the component</h2>
+          <pre class="xs good"><code>const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validate(form) {
+  const errors = {};
+  if (!form.name.trim()) errors.name = "Name is required";
+  if (form.title.trim().length &lt; 3) errors.title = "Title must be at least 3 characters";
+  if (!EMAIL_PATTERN.test(form.email.trim())) errors.email = "Enter a valid email address";
+  if (form.description.trim().length &lt; 20) errors.description = "Please write at least 20 characters";
+  return errors;
+}</code></pre>
+          <p class="note">No React in it. No hooks. Takes an object, returns an object. You could test it without
+            rendering anything — <strong>and that framing matters.</strong></p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Emphasise: an empty <code>errors</code> object means valid. That convention is what makes the check on the
+            next slide a one-liner.</p>
+          <p><code>.trim()</code> everywhere — otherwise a name of three spaces passes.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 7" data-step="7b — On submit">
+        <div class="top"><span class="step">Step 7b</span><span class="sep">/</span><span>Validate on submit</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <h2>Check, store, bail out</h2>
+          <pre class="xs"><code>const [errors, setErrors] = useState({});
+
+function handleSubmit(e) {
+  e.preventDefault();
+
+  const nextErrors = validate(form);
+  setErrors(nextErrors);
+
+  if (Object.keys(nextErrors).length &gt; 0) return;
+
+  onSubmit(form);
+}</code></pre>
+          <div>
+            <div class="pre-label">Then show them</div>
+            <pre
+              class="sm"><code>{errors.name &amp;&amp; &lt;span className="form-error"&gt;{errors.name}&lt;/span&gt;}</code></pre>
+          </div>
+          <p class="note">The early <code class="i">return</code> is doing the real work — it's what stops the
+            professional being added.</p>
+          <p class="note">Same <code class="i">&amp;&amp;</code> pattern from Step 3 — and here the left side is a
+            string, so an empty message would render nothing anyway.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Build the failing case first: submit an empty form and let the four messages appear together. Then fill it
+            in and watch them clear.</p>
+          <p>Skip the "should the submit button be disabled" debate entirely — it's a tangent at this level. Keep it
+            enabled and show errors on submit.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 7" data-step="7c — Regex">
+        <div class="top"><span class="step">Step 7c</span><span class="sep">/</span><span>Beyond length
+            checks</span><span class="time">35 min</span></div>
+        <div class="body">
+          <h2>The regex rule</h2>
+          <pre class="sm"><code>const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+if (!EMAIL_PATTERN.test(form.email.trim()))
+  errors.email = "Enter a valid email address";</code></pre>
+          <p class="note">The point isn't the regex itself. It's that <code class="i">validate</code> is
+            <strong>ordinary JavaScript</strong>, so any check you can express in JS is a validation rule. Length,
+            format, cross-field ("password and confirmation must match"), anything.
+          </p>
+          <p class="note">Use <code class="i">&lt;textarea&gt;</code> for the description — it's validated at 20+
+            characters. In React a textarea takes <code class="i">value</code>, not children.</p>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">The form rejects bad input with per-field messages</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Don't get drawn into writing a "correct" email regex — it's a famous rabbit hole. Use something simple and
+            say out loud that real apps verify by sending an email, not by pattern matching.</p>
+          <p>If you add an email field, remember to add <code>email: ""</code> to the initial form object too —
+            otherwise the input starts uncontrolled and React warns.</p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ STEP 8 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Step 8">
+        <div class="top"><span class="step">Step 8</span><span class="sep">/</span><span>Update / Edit</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Step 08</div>
+            <h1>Update / Edit</h1>
+            <p class="lede">One form serving two modes — the step that ties everything together.</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>If time is tight, protect this step. It's where create, delete, keys and immutability all come together,
+            and it's the most satisfying moment of session 2.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 8" data-step="Edit mode">
+        <div class="top"><span class="step">Step 8</span><span class="sep">/</span><span>Update / Edit</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <h2>One extra piece of state decides the mode</h2>
+          <pre class="xs"><code>const [editingId, setEditingId] = useState(null);
+
+// derived, not stored — Step 5's rule again
+const editing = professionals.find((p) =&gt; p.id === editingId);
+
+function handleEdit(professional) {
+  setEditingId(professional.id);
+}
+
+function handleCancel() {
+  setEditingId(null);
+}</code></pre>
+          <p class="note"><code class="i">null</code> means "creating." Any id means "editing that one." Notice <code
+              class="i">handleEdit</code> stores only the <strong>id</strong> — the professional itself is looked up
+            during render.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Using <code>null</code> as the "no mode" value is a common convention worth naming.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 8" data-step="Edit mode">
+        <div class="top"><span class="step">Step 8</span><span class="sep">/</span><span>Anti-pattern</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <div class="callout">
+            <div class="bar"></div>
+            <div class="inner">
+              <div class="kicker">Name this out loud — or they will write it</div>
+              <p><strong>Set state in the event handler. Not in an effect that mirrors other state.</strong></p>
+            </div>
+          </div>
+          <div class="cols">
+            <div>
+              <div class="pre-label bad">Don't</div>
+              <pre class="xs brk"><code>useEffect(() =&gt; {
+  setForm(found);
+}, [editingId]);</code></pre>
+            </div>
+            <div>
+              <div class="pre-label good">Do</div>
+              <pre class="xs good"><code>&lt;ProfessionalForm
+  key={editingId ?? "new"}
+  initialValues={editing ?? EMPTY_FORM}
+/&gt;</code></pre>
+            </div>
+          </div>
+          <p class="lede">Change the <code class="i">key</code>, get a different component — with fresh state.</p>
+          <p class="note">This is <strong>Step 4 again</strong>. A key tells React "which one is this?" — and when the
+            answer changes, React builds a new one instead of reusing the old. The form reads <code
+              class="i">initialValues</code> on mount and fills itself. No syncing, no effect.</p>
+        </div>
+        <div class="foot">
+          <div class="status brk"><span class="rail"></span><span class="txt"><span class="tag">Break it</span><span
+                class="val">If you don't say this explicitly, they will write the effect</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Say it before they start coding, not after. This is a reflex students bring in from tutorials and it's very
+            hard to unlearn once written.</p>
+          <p>Same family as the derived-state lesson in Step 5: don't use extra machinery to re-derive something you
+            already had.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 8" data-step="Edit mode">
+        <div class="top"><span class="step">Step 8</span><span class="sep">/</span><span>Submit branches</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <h2>One submit, two paths</h2>
+          <pre class="xs"><code>function handleSubmit(values) {
+  if (editingId) {
+    setProfessionals(prev =&gt;
+      prev.map(p =&gt; (p.id === editingId ? { ...p, ...values } : p))
+    );
+  } else {
+    setProfessionals(prev =&gt; [...prev, { ...values, id: crypto.randomUUID() }]);
+  }
+
+  handleCancel();   // back to "add" mode, which also resets the form
+}</code></pre>
+          <p class="note"><code class="i">.map()</code> is the immutable <strong>update</strong> tool: return a changed
+            copy for the one you want, return the original for everything else.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Walk through what <code>.map</code> returns for the two untouched professionals — the exact same object
+            references. That's the point: only one item is new.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 8" data-step="Submit branches">
+        <div class="top"><span class="step">Step 8</span><span class="sep">/</span><span>The whole toolkit</span><span
+            class="time">35 min</span></div>
+        <div class="body">
+          <h2>Three operations. That's all of it.</h2>
+          <div class="roadmap" style="grid-template-columns:1fr">
+            <div class="rm"><span class="n">C</span><span class="t"><strong>Create</strong> — spread into a new
+                array</span><span class="d">[...prev, item]</span></div>
+            <div class="rm"><span class="n">U</span><span class="t"><strong>Update</strong> — <code
+                  class="i">.map()</code>, changing one</span><span class="d">prev.map(...)</span></div>
+            <div class="rm"><span class="n">D</span><span class="t"><strong>Delete</strong> — <code
+                  class="i">.filter()</code>, dropping one</span><span class="d">prev.filter(...)</span></div>
+          </div>
+          <p class="lede">Spread, map, filter. That trio is the entire immutability toolkit.</p>
+          <p class="note">Finish the step with the UI details: the button reads <strong>"Add Professional"</strong> or
+            <strong>"Save Changes"</strong>, and a Cancel button clears <code class="i">editingId</code> and resets the
+            form.
+          </p>
+        </div>
+        <div class="foot">
+          <div class="status ok"><span class="rail"></span><span class="txt"><span class="tag">App works now</span><span
+                class="val">Full CRUD</span></span></div>
+        </div>
+        <div class="nt">
+          <p>Board-worthy. Every state update they write for the next year is one of these three.</p>
+          <p>The Cancel button matters — without it, edit mode is a trap with no way out.</p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ STEP 9 ══════════════════════════ -->
+
+      <section class="slide" data-sec="Step 9">
+        <div class="top"><span class="step">Step 9</span><span class="sep">/</span><span>Consolidate</span><span
+            class="time">20 min</span></div>
+        <div class="body">
+          <div class="section-card">
+            <div class="section-num">Step 09</div>
+            <h1>Consolidate</h1>
+            <p class="lede">Make the invisible visible.</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>A breather step. Also your buffer — if you're behind, this is easier to compress than Step 8.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 9" data-step="DevTools">
+        <div class="top"><span class="step">Step 9</span><span class="sep">/</span><span>React DevTools</span><span
+            class="time">20 min</span></div>
+        <div class="body">
+          <h2>Open the Components panel</h2>
+          <ul class="pts">
+            <li>Select <code class="i">App</code> and watch <code class="i">professionals</code> change as you add and
+              delete</li>
+            <li>Select <code class="i">ProfessionalForm</code> and watch <code class="i">form</code> update on <em>every
+                keystroke</em></li>
+            <li>Watch <code class="i">errors</code> appear and clear on submit</li>
+            <li>Edit a state value directly in the panel and watch the UI follow</li>
+          </ul>
+          <p class="note">Everything abstract about "state drives the screen" becomes literal here. Most students have
+            never opened this panel.</p>
+          <div>
+            <div class="pre-label">Last touch — confirm before deleting</div>
+            <pre class="xs"><code>function handleDelete(id) {
+  const professional = professionals.find(p =&gt; p.id === id);
+  if (!window.confirm(`Delete ${professional.name}?`)) return;
+
+  setProfessionals(prev =&gt; prev.filter(p =&gt; p.id !== id));
+
+  if (editingId === id) handleCancel();   // don't edit what's gone
+}</code></pre>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Massively underrated for debugging. Five minutes here saves them hours of <code>console.log</code>.</p>
+          <p>Editing a value live in the panel and watching the cards re-render is the single most convincing demo of
+            the mental model on the next slide.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Step 9" data-step="Mental model">
+        <div class="top"><span class="step">Step 9</span><span class="sep">/</span><span>The mental model</span><span
+            class="time">20 min</span></div>
+        <div class="body">
+          <h3>Put this on the board</h3>
+          <div class="loop">
+            <span class="node">state</span><span class="arrow">→</span>
+            <span class="node">render</span><span class="arrow">→</span>
+            <span class="node">event</span><span class="arrow">→</span>
+            <span class="node">setState</span><span class="arrow">→</span>
+            <span class="node hi">re-render</span>
+          </div>
+          <p class="lede">Every feature you built today is a lap around this loop.</p>
+          <p class="note">Delete a card, type a character, submit a form — all the same cycle with different state.</p>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Go around the loop out loud for two or three features they built. Repetition is the point.</p>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ CLOSE ══════════════════════════ -->
+
+      <section class="slide" data-sec="Close" data-step="Error table">
+        <div class="top"><span class="step">Reference</span><span class="sep">/</span><span>Keep this one up</span>
+        </div>
+        <div class="body">
+          <h3>When something's broken, start here</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symptom</th>
+                  <th>Cause</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Screen doesn't update</td>
+                  <td>Mutated state (<code class="i">push</code>, <code class="i">splice</code>, direct assignment)</td>
+                </tr>
+                <tr>
+                  <td><code class="i">console.log</code> shows the old value</td>
+                  <td>State updates are async</td>
+                </tr>
+                <tr>
+                  <td>Page reloads on submit, state wipes</td>
+                  <td>Missing <code class="i">e.preventDefault()</code></td>
+                </tr>
+                <tr>
+                  <td>Input won't accept typing</td>
+                  <td><code class="i">value</code> set with no <code class="i">onChange</code></td>
+                </tr>
+                <tr>
+                  <td>Handler fires on render</td>
+                  <td><code class="i">onClick={fn()}</code> instead of <code class="i">onClick={fn}</code></td>
+                </tr>
+                <tr>
+                  <td>A literal <code class="i">0</code> on screen</td>
+                  <td><code class="i">{arr.length &amp;&amp; ...}</code></td>
+                </tr>
+                <tr>
+                  <td>Wrong item updates/expands after delete</td>
+                  <td><code class="i">key={index}</code></td>
+                </tr>
+                <tr>
+                  <td>Stale filtered list</td>
+                  <td>Derived data stored in state</td>
+                </tr>
+                <tr>
+                  <td>"Changing an uncontrolled input to be controlled"</td>
+                  <td>Field missing from <code class="i">EMPTY_FORM</code></td>
+                </tr>
+                <tr>
+                  <td>Edit fills the form with the wrong person</td>
+                  <td><code class="i">key</code> on the form isn't tied to <code class="i">editingId</code></td>
+                </tr>
+                <tr>
+                  <td>Form keeps its values after adding</td>
+                  <td>Nothing reset it — the key didn't change</td>
+                </tr>
+                <tr>
+                  <td><code class="i">Cannot read properties of undefined</code></td>
+                  <td>Destructuring a prop that wasn't passed</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Print this or leave it on a second screen for the whole workshop. Point students at the table before you
+            debug for them — most of what goes wrong today is on it.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Close" data-step="Week 3">
+        <div class="top"><span class="step">Next</span><span class="sep">/</span><span>Week 3</span></div>
+        <div class="body">
+          <h2>Week 3 from here</h2>
+          <p class="lede">Everything today lives in memory. Refresh the page and it's gone.</p>
+          <ul class="pts tight">
+            <li><strong><code class="i">useEffect</code> and <code class="i">fetch</code></strong> — load the list from
+              a real API instead of a seed array</li>
+            <li><strong>Loading, error and empty states</strong> — the other three paths students never write</li>
+            <li><strong>POST / PUT / DELETE</strong> — so the CRUD from Steps 6–8 actually persists</li>
+            <li><strong>Custom hooks</strong> — <code class="i">useFetch</code>, and why hooks compose</li>
+            <li><strong>Debounced search</strong> — state, effect and cleanup in one feature</li>
+            <li><strong><code class="i">react-hook-form</code> + <code class="i">zod</code></strong> — now that they've
+              hand-rolled it</li>
+          </ul>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>Mentioning <code>react-hook-form</code> only now is deliberate — they'll appreciate what it does for them
+            because they've just built it by hand.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-sec="Close">
+        <div class="top"></div>
+        <div class="body">
+          <div class="title-wrap">
+            <div class="eyebrow">Week 2 · Complete</div>
+            <h1 class="big">state → render →<br />event → setState →<br />re-render</h1>
+            <p class="lede">Everything else is detail.</p>
+          </div>
+        </div>
+        <div class="foot"></div>
+        <div class="nt">
+          <p>End on the loop. Ask them to rebuild the delete feature from memory before next week — it exercises the
+            whole cycle in about fifteen lines.</p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div id="notes">
+    <div class="nh">Presenter notes — press N to hide</div>
+    <div class="nb" id="notesBody"></div>
+  </div>
+  <div id="bar"><i></i></div>
+  <div id="hud">
+    <button id="btnPrev" type="button" aria-label="Previous slide">←</button>
+    <button id="btnNext" type="button" aria-label="Next slide">→</button>
+    <span id="counter">1 / 1</span>
+    <button id="btnNotes" type="button">N</button>
+    <button id="btnJump" type="button">O</button>
+    <button id="btnTheme" type="button">◐</button>
+    <button id="btnFull" type="button">F</button>
+  </div>
+  <div id="jump" aria-label="Slide index"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ---------- syntax highlighting ----------
+         Runs over textContent (already-decoded source), escaping as it emits,
+         so entity handling happens exactly once. */
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      var RE = new RegExp([
+        "(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)",                                   // 1 comment
+        "(`(?:\\\\[\\s\\S]|[^`\\\\])*`|\"(?:\\\\[\\s\\S]|[^\"\\\\])*\"|'(?:\\\\[\\s\\S]|[^'\\\\])*')", // 2 string
+        "(<\\/?[A-Za-z][\\w.]*)",                                                   // 3 jsx tag
+        "\\b(const|let|var|function|return|if|else|for|of|in|while|new|async|await|try|catch|finally|throw|import|export|default|from|typeof|null|undefined|true|false)\\b", // 4 keyword
+        "\\b(\\d+(?:\\.\\d+)?)\\b",                                                 // 5 number
+        "\\b([A-Za-z_$][\\w$]*)(?=\\s*\\()"                                         // 6 call
+      ].join("|"), "g");
+
+      var CLS = { 1: "t-com", 2: "t-str", 3: "t-tag", 4: "t-kw", 5: "t-num", 6: "t-fn" };
+
+      function highlight(src) {
+        var out = "", last = 0, m;
+        RE.lastIndex = 0;
+        while ((m = RE.exec(src)) !== null) {
+          if (m[0] === "") { RE.lastIndex++; continue; }
+          out += esc(src.slice(last, m.index));
+          var cls = null;
+          for (var g = 1; g <= 6; g++) { if (m[g] !== undefined) { cls = CLS[g]; break; } }
+          out += '<span class="' + cls + '">' + esc(m[0]) + "</span>";
+          last = m.index + m[0].length;
+        }
+        return out + esc(src.slice(last));
+      }
+
+      var blocks = document.querySelectorAll("pre code");
+      for (var i = 0; i < blocks.length; i++) {
+        blocks[i].innerHTML = highlight(blocks[i].textContent);
+      }
+
+      /* ---------- deck ---------- */
+      var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+      var stage = document.getElementById("stage");
+      var viewport = document.getElementById("viewport");
+      var notes = document.getElementById("notes");
+      var notesBody = document.getElementById("notesBody");
+      var jump = document.getElementById("jump");
+      var counter = document.getElementById("counter");
+      var barFill = document.querySelector("#bar > i");
+      var cur = 0;
+
+      function fit() {
+        var pad = 24;
+        var chrome = notes.classList.contains("on") ? notes.offsetHeight : 0;
+        var w = window.innerWidth - pad * 2;
+        var h = window.innerHeight - chrome - 46;
+        var s = Math.min(w / 1280, h / 720);
+        stage.style.transform = "scale(" + s + ")";
+        viewport.style.paddingBottom = (chrome + 20) + "px";
+      }
+
+      function show(n) {
+        cur = Math.max(0, Math.min(slides.length - 1, n));
+        for (var i = 0; i < slides.length; i++) {
+          slides[i].classList.toggle("on", i === cur);
+        }
+        counter.textContent = (cur + 1) + " / " + slides.length;
+        barFill.style.width = ((cur + 1) / slides.length * 100) + "%";
+        var nt = slides[cur].querySelector(".nt");
+        notesBody.innerHTML = nt ? nt.innerHTML : "<p><em>No notes for this slide.</em></p>";
+        var rows = jump.querySelectorAll(".jrow");
+        for (var j = 0; j < rows.length; j++) rows[j].classList.toggle("cur", j === cur);
+        try { location.hash = String(cur + 1); } catch (e) { }
+      }
+
+      /* jump menu, grouped by section */
+      (function buildJump() {
+        var html = "", lastSec = null, open = false;
+        slides.forEach(function (s, i) {
+          var sec = s.getAttribute("data-sec") || "—";
+          var h = s.querySelector("h1, h2, h3");
+          var label = s.getAttribute("data-step") || (h ? h.textContent.trim() : "Slide " + (i + 1));
+          if (label.length > 52) label = label.slice(0, 50) + "…";
+          if (sec !== lastSec) {
+            if (open) html += "</div>";
+            html += "<h4>" + esc(sec) + '</h4><div class="jgrid">';
+            lastSec = sec; open = true;
+          }
+          html += '<button type="button" class="jrow" data-i="' + i + '">' +
+            '<span class="jn">' + String(i + 1).padStart(2, "0") + "</span>" +
+            "<span>" + esc(label) + "</span></button>";
+        });
+        if (open) html += "</div>";
+        jump.innerHTML = html;
+        jump.addEventListener("click", function (e) {
+          var btn = e.target.closest(".jrow");
+          if (!btn) return;
+          jump.classList.remove("on");
+          show(parseInt(btn.getAttribute("data-i"), 10));
+        });
+      })();
+
+      function toggleNotes() { notes.classList.toggle("on"); fit(); }
+      function toggleJump() { jump.classList.toggle("on"); }
+      function toggleTheme() {
+        var root = document.documentElement;
+        var now = root.getAttribute("data-theme");
+        if (!now) {
+          now = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        root.setAttribute("data-theme", now === "dark" ? "light" : "dark");
+      }
+      function toggleFull() {
+        if (!document.fullscreenElement) {
+          if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+
+      document.addEventListener("keydown", function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        var k = e.key;
+        if (jump.classList.contains("on") && k === "Escape") { jump.classList.remove("on"); return; }
+        if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "j") { e.preventDefault(); show(cur + 1); }
+        else if (k === "ArrowLeft" || k === "PageUp" || k === "k") { e.preventDefault(); show(cur - 1); }
+        else if (k === "Home") { e.preventDefault(); show(0); }
+        else if (k === "End") { e.preventDefault(); show(slides.length - 1); }
+        else if (k === "n" || k === "N") { toggleNotes(); }
+        else if (k === "o" || k === "O") { toggleJump(); }
+        else if (k === "f" || k === "F") { toggleFull(); }
+        else if (k === "t" || k === "T") { toggleTheme(); }
+      });
+
+      document.getElementById("btnPrev").addEventListener("click", function () { show(cur - 1); });
+      document.getElementById("btnNext").addEventListener("click", function () { show(cur + 1); });
+      document.getElementById("btnNotes").addEventListener("click", toggleNotes);
+      document.getElementById("btnJump").addEventListener("click", toggleJump);
+      document.getElementById("btnTheme").addEventListener("click", toggleTheme);
+      document.getElementById("btnFull").addEventListener("click", toggleFull);
+
+      window.addEventListener("resize", fit);
+      document.addEventListener("fullscreenchange", fit);
+
+      var start = parseInt((location.hash || "").replace("#", ""), 10);
+      show(isNaN(start) ? 0 : start - 1);
+      fit();
+    })();
+  </script>
+</body>
+
+</html>

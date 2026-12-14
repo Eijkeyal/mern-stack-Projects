@@ -1,0 +1,15 @@
+.theme-light .social-card {
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+}
+.theme-light .social-img {
+  filter: none; 
+}
+
+.theme-dark .social-card {
+  background-color: #111111;
+  border: 1px solid #333333;
+}
+.theme-dark .social-img {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9);
+}

@@ -1,0 +1,24 @@
+.section-title-wrapper {
+  margin-bottom: 60px;
+  width: 100%;
+}
+
+.section-title {
+  font-size: 5rem; 
+  font-weight: 900;
+  margin-bottom: 10px;
+  color: var(--text-color);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: pre-line;
+}
+
+.section-subtitle {
+  font-size: 1.5rem;
+  color: var(--subtext-color);
+  line-height: 1.6;
+  text-align: left;
+  max-width: 800px;
+  margin: 0;
+}

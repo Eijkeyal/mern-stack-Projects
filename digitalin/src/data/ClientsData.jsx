@@ -1,0 +1,28 @@
+import logo from '../assets/dabur.png';
+
+export const clientsData = [
+  { id: 1, image: logo, alt: "Dabur" },
+  { id: 2, image: logo, alt: "Pepsi" },
+  { id: 3, image: logo, alt: "Dove" },
+  { id: 4, image: logo, alt: "Coca-Cola" },
+  { id: 5, image: logo, alt: "Samsung" },
+  { id: 6, image: logo, alt: "Apple" },
+  { id: 7, image: logo, alt: "Microsoft" },
+  { id: 8, image: logo, alt: "Google" },
+  { id: 9, image: logo, alt: "Nike" },
+  { id: 10, image: logo, alt: "Adidas" },
+  { id: 11, image: logo, alt: "Nestle" },
+  { id: 12, image: logo, alt: "Unilever" },
+  { id: 13, image: logo, alt: "Amazon" },
+  { id: 14, image: logo, alt: "Netflix" },
+  { id: 15, image: logo, alt: "Spotify" },
+  { id: 16, image: logo, alt: "Adobe" },
+  { id: 17, image: logo, alt: "Intel" },
+  { id: 18, image: logo, alt: "Dell" },
+  { id: 19, image: logo, alt: "HP" },
+  { id: 20, image: logo, alt: "Sony" },
+  { id: 21, image: logo, alt: "LG" },
+  { id: 22, image: logo, alt: "Toyota" },
+  { id: 23, image: logo, alt: "Honda" },
+  { id: 24, image: logo, alt: "BMW" },  
+];

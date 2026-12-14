@@ -1,0 +1,17 @@
+.service-container {
+  display: flex;
+  gap: 20px;
+  padding: 40px 5%;
+  width: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.service-container::-webkit-scrollbar {
+  display: none;
+}
+
+.service-container > * {
+  scroll-snap-align: start;
+}

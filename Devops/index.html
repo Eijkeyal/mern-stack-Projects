@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevOps lifecycle Docker · K8s · AWS · CI/CD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080b10;
+      --panel: #0f151d;
+      --line: #1c2733;
+      --line2: #141c26;
+      --text: #e7edf3;
+      --muted: #7c8b9c;
+      --muted2: #576573;
+      --card: #0d131b;
+      --docker: #2496ed;
+      --k8s: #326ce5;
+      --aws: #ff9900;
+      --terraform: #7b42bc;
+      --nginx: #009639;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html { scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: #2a3a4c var(--bg); }
+    body {
+      margin: 0;
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #24313f; border-radius: 8px; border: 2px solid var(--bg); }
+    ::-webkit-scrollbar-thumb:hover { background: #32475c; }
+    ::selection { background: rgba(56, 189, 248, 0.28); color: #fff; }
+
+    #loading {
+      position: fixed; inset: 0; z-index: 999; background: #080b10;
+      display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 20px;
+      transition: opacity 0.8s ease;
+    }
+    #loading .spinner {
+      width: 48px; height: 48px; border: 3px solid #1c2733; border-top-color: #38bdf8;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loading p { color: #38bdf8; font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.2em; opacity: 0.7; }
+
+    #hero {
+      position: relative; width: 100%; height: 100vh; min-height: 560px; overflow: hidden;
+    }
+    #bg-grid {
+      position: absolute; inset: 0; z-index: 0;
+      background-image: 
+        radial-gradient(ellipse at 20% 15%, rgba(56, 189, 248, 0.08), transparent 55%),
+        radial-gradient(ellipse at 80% 85%, rgba(249, 115, 22, 0.06), transparent 55%),
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: auto, auto, 56px 56px, 56px 56px;
+      opacity: 0.35;
+      mask-image: radial-gradient(ellipse at 50% 50%, black 40%, transparent 85%);
+    }
+    #canvas-wrap {
+      position: absolute; inset: 0; z-index: 1; cursor: grab;
+    }
+    #canvas-wrap.dragging { cursor: grabbing; }
+    #canvas-wrap canvas { display: block; }
+
+    #labels {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    }
+    .node-label {
+      position: absolute; left: 0; top: 0; transform: translate(-50%, -150%);
+      display: flex; align-items: center; gap: 7px;
+      padding: 8px 14px 8px 10px;
+      background: rgba(10, 14, 19, 0.85);
+      border: 1.5px solid var(--line);
+      border-radius: 999px;
+      backdrop-filter: blur(12px);
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color .2s ease, background .2s ease, transform .15s ease;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+    .node-label:hover { transform: translate(-50%, -150%) scale(1.06); background: rgba(15, 21, 29, 0.95); border-color: #38bdf8; }
+    .node-label .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; }
+    .node-label .idx { color: var(--muted); font-weight: 500; }
+
+    #hud {
+      position: absolute; top: 28px; left: 32px; z-index: 3; max-width: 480px;
+      background: rgba(8, 11, 16, 0.85); backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.15); border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    }
+    .eyebrow {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.22em;
+      color: #38bdf8; text-transform: uppercase; margin: 0 0 8px; opacity: 0.9;
+    }
+    h1 {
+      font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+      font-size: clamp(26px, 4vw, 42px); margin: 0 0 10px; line-height: 1.02; letter-spacing: -0.01em;
+    }
+    #subtitle {
+      font-size: 13.5px; color: var(--muted); line-height: 1.55; margin: 0 0 16px; max-width: 390px;
+    }
+    #tech-badges {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
+    }
+    #tech-badges span {
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px; padding: 4px 10px;
+      border-radius: 999px; border: 1px solid var(--line); color: var(--muted); letter-spacing: 0.04em;
+    }
+    #tech-badges span.docker { border-color: #2496ed55; color: #2496ed; }
+    #tech-badges span.k8s { border-color: #326ce555; color: #326ce5; }
+    #tech-badges span.aws { border-color: #ff990055; color: #ff9900; }
+    #tech-badges span.tf { border-color: #7b42bc55; color: #7b42bc; }
+    #tech-badges span.nginx { border-color: #00963955; color: #009639; }
+
+    #run-card {
+      font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+      background: rgba(13, 19, 27, 0.7); border: 1px solid var(--line);
+      border-radius: 10px; padding: 12px 14px; backdrop-filter: blur(6px); display: inline-block;
+    }
+    #run-card .rc-top { color: var(--muted); font-size: 10.5px; letter-spacing: 0.08em; margin-bottom: 6px; }
+    #hud-stage { color: var(--text); font-size: 13px; font-weight: 500; }
+    #hud-stage::before { content: '▸ '; color: #22c55e; }
+    .cursor {
+      display: inline-block; width: 7px; height: 13px; background: #38bdf8;
+      margin-left: 4px; vertical-align: -2px; animation: blink 1s steps(1) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    #progress-bar {
+      position: absolute; bottom: 130px; left: 50%; transform: translateX(-50%);
+      z-index: 3; width: min(60%, 500px);
+      background: rgba(8, 11, 16, 0.7); backdrop-filter: blur(8px);
+      padding: 10px 16px 12px; border-radius: 12px; border: 1px solid var(--line);
+    }
+    #progress-bar .top {
+      display: flex; justify-content: space-between; font-size: 10px; color: var(--muted);
+      margin-bottom: 5px; font-family: 'JetBrains Mono', monospace;
+    }
+    #progress-bar .track {
+      height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; position: relative;
+    }
+    #progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #2496ed, #326ce5, #7b42bc, #ff9900, #009639);
+      border-radius: 4px; transition: width 0.3s ease;
+    }
+
+    #legend {
+      position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+      z-index: 3; display: flex; gap: 6px; padding: 8px;
+      border: 1px solid var(--line); border-radius: 12px;
+      background: rgba(10, 14, 19, 0.65); backdrop-filter: blur(8px);
+      max-width: 92vw; overflow-x: auto; flex-wrap: wrap; justify-content: center;
+    }
+    .leg-btn {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.04em;
+      color: var(--muted); background: transparent; border: 1px solid transparent;
+      border-radius: 8px; padding: 6px 9px; cursor: pointer;
+      display: flex; align-items: center; gap: 5px; white-space: nowrap;
+      transition: all .15s ease;
+    }
+    .leg-btn .sw { width: 6px; height: 6px; border-radius: 50%; }
+    .leg-btn:hover { color: var(--text); border-color: var(--line); background: rgba(255,255,255,0.03); }
+
+    #controls {
+      position: absolute; right: 28px; bottom: 26px; z-index: 3;
+      display: flex; align-items: center; gap: 10px;
+    }
+    #controls .hint { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--muted); display: none; }
+    @media (min-width: 900px) { #controls .hint { display: block; } }
+    #play-toggle, #theme-toggle {
+      width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line);
+      background: rgba(13, 19, 27, 0.75); color: var(--text); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 13px;
+      backdrop-filter: blur(6px); transition: border-color .2s;
+    }
+    #play-toggle:hover, #theme-toggle:hover { border-color: #38bdf8; }
+
+    #shortcuts {
+      position: absolute; bottom: 80px; right: 28px; z-index: 3;
+      font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted2);
+      text-align: right; line-height: 1.6; opacity: 0.5; pointer-events: none;
+    }
+
+    #tooltip {
+      position: fixed; z-index: 100;
+      background: rgba(8, 11, 16, 0.95); border: 1px solid var(--line);
+      border-radius: 8px; padding: 12px 16px; backdrop-filter: blur(12px);
+      font-size: 12px; max-width: 280px; display: none; pointer-events: none;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    }
+    #tooltip .tt-title { font-weight: 600; margin-bottom: 4px; }
+    #tooltip .tt-sub { font-size: 11px; color: var(--muted); }
+    #tooltip .tt-detail { font-size: 10px; color: var(--muted2); margin-top: 4px; }
+
+    #panel {
+      position: fixed; top: 0; right: 0; height: 100%; width: min(420px, 92vw);
+      z-index: 20; background: linear-gradient(180deg, var(--panel), #0a0f15);
+      border-left: 1px solid var(--line); box-shadow: -30px 0 60px rgba(0,0,0,0.35);
+      padding: 26px 24px; transform: translateX(100%);
+      display: flex; flex-direction: column; overflow-y: auto;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #panel.open { transform: translateX(0%); }
+    #panel-close {
+      align-self: flex-end; background: none; border: 1px solid var(--line);
+      color: var(--muted); width: 30px; height: 30px; border-radius: 8px;
+      cursor: pointer; font-size: 14px; margin-bottom: 18px; flex: none;
+    }
+    #panel-close:hover { color: var(--text); border-color: #38bdf8; }
+    #panel-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px;
+      color: #080b10; margin-bottom: 16px; flex: none;
+    }
+    #panel-eyebrow {
+      font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: 0.16em;
+      color: var(--muted); margin-bottom: 8px;
+    }
+    #panel-title {
+      font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 23px; margin: 0 0 10px;
+    }
+    #panel-objective {
+      font-size: 13.5px; line-height: 1.6; color: #c3cdd8; margin-bottom: 18px;
+    }
+    #panel-cmd-label {
+      font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--muted);
+      letter-spacing: 0.1em; margin-bottom: 8px;
+    }
+    #panel-cmd {
+      font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.6;
+      color: #7ef29c; background: #050708; border: 1px solid var(--line);
+      border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; word-break: break-word;
+      margin-bottom: 20px;
+    }
+    #panel-cmd::before { content: '$ '; color: #38bdf8; }
+    #panel-view-more {
+      font-family: 'JetBrains Mono', monospace; font-size: 11.5px; letter-spacing: 0.04em;
+      color: #080b10; background: #e7edf3; border: none; border-radius: 8px;
+      padding: 11px 14px; cursor: pointer; text-align: center; margin-top: auto;
+    }
+    #panel-view-more:hover { opacity: 0.88; }
+
+    .reveal { opacity: 0; }
+
+    #workflow {
+      position: relative; max-width: 1080px; margin: 0 auto; padding: 90px 28px 120px;
+    }
+    .wf-eyebrow {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.22em;
+      color: #38bdf8; text-transform: uppercase; margin: 0 0 14px;
+    }
+    .wf-title {
+      font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+      font-size: clamp(28px, 4vw, 40px); margin: 0 0 18px; letter-spacing: -0.01em;
+    }
+    .wf-intro {
+      font-size: 15px; line-height: 1.75; color: #c3cdd8; max-width: 800px; margin: 0 0 30px;
+    }
+    .wf-intro b { color: var(--text); font-weight: 600; }
+
+    #arch-diagram {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 20px 24px; margin-bottom: 56px; overflow-x: auto;
+    }
+    #arch-diagram svg { width: 100%; min-width: 680px; height: auto; }
+
+    .wf-group-label {
+      display: flex; align-items: center; gap: 10px;
+      margin: 0 0 22px; font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    }
+    .wf-group-label .ln { flex: 1; height: 1px; background: var(--line); }
+    .wf-group-label span.tag {
+      padding: 5px 12px; border-radius: 6px; font-weight: 600;
+    }
+
+    .wf-card {
+      display: grid; grid-template-columns: 56px 1fr; gap: 20px;
+      padding: 26px 22px; margin: 0 -22px;
+      border-bottom: 1px solid var(--line2);
+      scroll-margin-top: 40px;
+      transition: box-shadow .35s ease, transform .35s cubic-bezier(0.22,1,0.36,1), background .35s ease;
+      border-radius: 14px; will-change: transform;
+    }
+    .wf-card:hover { transform: translateY(-3px); background: rgba(255,255,255,0.015); box-shadow: 0 18px 40px -20px var(--accent, rgba(56,189,248,0.5)); }
+    .wf-card:last-child { border-bottom: none; }
+    .wf-num {
+      font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px;
+      color: var(--muted2); line-height: 1;
+    }
+    .wf-body {
+      display: grid; grid-template-columns: 1.5fr 1fr; gap: 32px;
+    }
+    @media (max-width: 760px) {
+      .wf-body { grid-template-columns: 1fr; }
+      .wf-card { grid-template-columns: 40px 1fr; gap: 14px; padding: 20px 16px; margin: 0 -16px; }
+    }
+
+    .wf-heading {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .wf-sw { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+    .wf-stage-label {
+      font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: 0.14em; color: var(--muted);
+    }
+    .wf-tool {
+      font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; margin: 0 0 12px;
+    }
+    .wf-objective {
+      font-size: 14px; line-height: 1.65; color: #c3cdd8; margin: 0 0 16px;
+    }
+    .wf-analogy {
+      font-size: 13px; background: rgba(255,255,255,0.02); padding: 8px 14px;
+      border-radius: 8px; border-left: 3px solid var(--dot, #38bdf8);
+      margin: 0 0 16px; color: #b0c0d0; font-style: italic;
+    }
+    .wf-activities { margin: 0; padding: 0; list-style: none; }
+    .wf-activities li {
+      font-size: 13.5px; line-height: 1.6; color: #aab6c2;
+      padding-left: 20px; position: relative; margin-bottom: 8px;
+    }
+    .wf-activities li::before {
+      content: ''; position: absolute; left: 0; top: 7px;
+      width: 6px; height: 6px; border-radius: 50%; background: var(--dot, #38bdf8);
+    }
+
+    .wf-side { font-size: 12.5px; }
+    .wf-flow {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; margin-bottom: 16px;
+    }
+    .wf-chip {
+      border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px;
+      color: var(--muted); background: var(--card);
+    }
+    .wf-arrow { color: var(--muted2); }
+    .wf-label-sm {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.12em;
+      color: var(--muted2); text-transform: uppercase; margin: 0 0 6px;
+    }
+    .wf-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .wf-tool-chip {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; border-radius: 999px;
+      padding: 4px 10px; border: 1px solid;
+    }
+    .wf-metric {
+      font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text);
+      background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--dot, #38bdf8);
+      border-radius: 6px; padding: 9px 12px; margin-bottom: 16px;
+    }
+    .wf-metric b {
+      display: block; font-size: 9.5px; letter-spacing: 0.1em; color: var(--muted);
+      font-weight: 500; margin-bottom: 3px; text-transform: uppercase;
+    }
+    .wf-cmd {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.55;
+      color: #7ef29c; background: #050708; border: 1px solid var(--line);
+      border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; word-break: break-word;
+    }
+    .wf-cmd::before { content: '$ '; color: #38bdf8; }
+
+    .wf-yaml {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.6;
+      color: #7ef29c; background: #050708; border: 1px solid var(--line);
+      border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; word-break: break-word;
+      margin-bottom: 16px;
+    }
+    .wf-yaml .yaml-key { color: #f59e0b; }
+    .wf-yaml .yaml-string { color: #22c55e; }
+    .wf-yaml .yaml-comment { color: var(--muted2); }
+
+    .wf-mech {
+      grid-column: 1 / -1; margin-top: 6px;
+      border: 1px solid var(--line); border-radius: 12px;
+      background: linear-gradient(180deg, var(--card), #0a0f15);
+      padding: 16px 18px 18px;
+    }
+    .wf-mech-top {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    }
+    .wf-mech-label {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.14em;
+      color: var(--muted2); text-transform: uppercase;
+    }
+    .wf-mech-canvas { width: 100%; height: 140px; }
+    .wf-mech-canvas svg { width: 100%; height: 100%; display: block; }
+
+    #summary-wrap { margin-top: 70px; }
+    #summary-table {
+      width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 20px;
+    }
+    #summary-table th {
+      text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+      padding: 10px 12px; border-bottom: 1px solid var(--line);
+    }
+    #summary-table td { padding: 12px; border-bottom: 1px solid var(--line2); color: #c3cdd8; vertical-align: top; }
+    #summary-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .st-name {
+      display: flex; align-items: center; gap: 8px; font-weight: 600;
+      color: var(--text); white-space: nowrap;
+    }
+    .st-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+    #wf-footer {
+      margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--line);
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted2); line-height: 1.7;
+    }
+
+    #stats-strip {
+      display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 46px;
+    }
+    .stat-box {
+      flex: 1 1 140px; background: var(--card); border: 1px solid var(--line);
+      border-radius: 12px; padding: 16px 18px;
+      transition: transform .3s cubic-bezier(0.22,1,0.36,1), border-color .3s ease;
+    }
+    .stat-box:hover { transform: translateY(-2px); border-color: rgba(56,189,248,0.35); }
+    .stat-num {
+      font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 30px; line-height: 1; margin-bottom: 6px;
+    }
+    .stat-label {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--muted);
+    }
+
+    .card-reveal, .arch-reveal, .stat-reveal { opacity: 0; }
+    #stage-cards { position: relative; }
+
+    #back-to-top {
+      position: fixed; right: 24px; bottom: 24px; z-index: 30;
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid var(--line); background: rgba(13,19,27,0.85);
+      color: var(--text); cursor: pointer; font-size: 15px;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(8px); opacity: 0; pointer-events: none;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    #back-to-top:hover { border-color: #38bdf8; }
+
+    @media (max-width: 640px) {
+      #hud { left: 12px; top: 12px; max-width: 90vw; padding: 16px 18px; }
+      h1 { font-size: 20px; }
+      #subtitle, #tech-badges { display: none; }
+      #legend { bottom: 16px; max-width: 88vw; }
+      #controls { right: 12px; bottom: 76px; }
+      #progress-bar { bottom: 110px; width: min(80%, 300px); }
+      #shortcuts { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading"><div class="spinner"></div><p>🌀 Loading DevOps Stack</p></div>
+  <div id="tooltip"></div>
+
+  <section id="hero">
+    <div id="bg-grid"></div>
+    <div id="canvas-wrap"></div>
+    <div id="labels"></div>
+
+    <div id="hud">
+      <p class="eyebrow reveal">DOCKER · KUBERNETES · AWS · CI/CD</p>
+      <h1 class="reveal">The DevOps Stack</h1>
+      <p id="subtitle" class="reveal">From container build to cloud deployment — visualize the entire modern DevOps lifecycle: Docker builds, Kubernetes orchestration, AWS infrastructure, and CI/CD pipelines.</p>
+      <div id="tech-badges" class="reveal">
+        <span class="docker">🐳 Docker</span>
+        <span class="k8s">☸️ Kubernetes</span>
+        <span class="aws">☁️ AWS</span>
+        <span class="tf">🏗️ Terraform</span>
+        <span class="nginx">🌐 Nginx</span>
+      </div>
+      <div id="run-card" class="reveal">
+        <div class="rc-top">PIPELINE RUN #482 · main branch</div>
+        <div id="hud-stage">01/10 · CODE · Git</div><span class="cursor"></span>
+      </div>
+    </div>
+
+    <div id="progress-bar">
+      <div class="top"><span>0%</span><span id="progress-label">CODE</span><span>100%</span></div>
+      <div class="track"><div id="progress-fill"></div></div>
+    </div>
+
+    <div id="legend"></div>
+
+    <div id="controls">
+      <span class="hint">drag to orbit</span>
+      <button id="play-toggle" title="Pause / resume (Space)">❚❚</button>
+      <button id="theme-toggle" title="Toggle theme">🌓</button>
+    </div>
+    <div id="shortcuts"><kbd>Space</kbd> pause · <kbd>1-0</kbd> stages<br><kbd>Esc</kbd> close panel</div>
+  </section>
+
+  <div id="panel">
+    <button id="panel-close">✕</button>
+    <div id="panel-icon"></div>
+    <div id="panel-eyebrow"></div>
+    <h2 id="panel-title"></h2>
+    <p id="panel-objective"></p>
+    <div id="panel-cmd-label">EXAMPLE COMMAND</div>
+    <div id="panel-cmd"></div>
+    <button id="panel-view-more">View full breakdown ↓</button>
+  </div>
+
+  <main id="workflow">
+    <p class="wf-eyebrow">Detailed Workflow</p>
+    <h2 class="wf-title">Ten Stages of Modern DevOps</h2>
+    <p class="wf-intro">This end-to-end pipeline covers the entire <b>container-native</b> DevOps lifecycle: <b>Code → Build → Test → Package → Push → Terraform → Deploy → Scale → Load Balance → Monitor</b>. Each stage represents a critical step in shipping containerized applications to AWS with Kubernetes and Nginx load balancing.</p>
+
+    <div id="stats-strip"></div>
+
+    <div id="arch-diagram" class="arch-reveal">
+      <svg viewBox="0 0 800 160" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#2496ed" stop-opacity="0.8"/><stop offset="100%" stop-color="#326ce5" stop-opacity="0.8"/></linearGradient>
+          <linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#7b42bc" stop-opacity="0.8"/><stop offset="100%" stop-color="#ff9900" stop-opacity="0.8"/></linearGradient>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#38bdf8" opacity="0.6"/></marker>
+        </defs>
+        <path d="M70,80 L110,80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <path d="M170,80 L210,80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <path d="M270,80 L310,80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <path d="M370,80 L410,80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <path d="M470,80 L510,80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <path d="M570,80 L610,80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <path d="M670,80 L710,80" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <rect x="10" y="50" width="60" height="60" rx="8" fill="#1c2733" stroke="#2496ed" stroke-width="2"/>
+        <text x="40" y="78" font-family="JetBrains Mono" font-size="9" fill="#e7edf3" text-anchor="middle">CODE</text><text x="40" y="92" font-family="JetBrains Mono" font-size="7" fill="#7c8b9c" text-anchor="middle">Git</text>
+        <rect x="110" y="50" width="60" height="60" rx="8" fill="#1c2733" stroke="#2496ed" stroke-width="2"/>
+        <text x="140" y="78" font-family="JetBrains Mono" font-size="9" fill="#e7edf3" text-anchor="middle">BUILD</text><text x="140" y="92" font-family="JetBrains Mono" font-size="7" fill="#7c8b9c" text-anchor="middle">Docker</text>
+        <rect x="210" y="50" width="60" height="60" rx="8" fill="#1c2733" stroke="#22c55e" stroke-width="2"/>
+        <text x="240" y="78" font-family="JetBrains Mono" font-size="9" fill="#e7edf3" text-anchor="middle">TEST</text><text x="240" y="92" font-family="JetBrains Mono" font-size="7" fill="#7c8b9c" text-anchor="middle">Jest</text>
+        <rect x="310" y="50" width="60" height="60" rx="8" fill="#1c2733" stroke="#2496ed" stroke-width="2"/>
+        <text x="340" y="78" font-family="JetBrains Mono" font-size="9" fill="#e7edf3" text-anchor="middle">PUSH</text><text x="340" y="92" font-family="JetBrains Mono" font-size="7" fill="#7c8b9c" text-anchor="middle">ECR</text>
+        <rect x="410" y="50" width="60" height="60" rx="8" fill="#1c2733" stroke="#7b42bc" stroke-width="2"/>
+        <text x="440" y="78" font-family="JetBrains Mono" font-size="9" fill="#e7edf3" text-anchor="middle">IaC</text><text x="440" y="92" font-family="JetBrains Mono" font-size="7" fill="#7c8b9c" text-anchor="middle">Terraform</text>
+        <rect x="510" y="50" width="60" height="60" rx="8" fill="#1c2733" stroke="#326ce5" stroke-width="2"/>
+        <text x="540" y="78" font-family="JetBrains Mono" font-size="9" fill="#e7edf3" text-anchor="middle">DEPLOY</text><text x="540" y="92" font-family="JetBrains Mono" font-size="7" fill="#7c8b9c" text-anchor="middle">K8s</text>
+        <rect x="610" y="50" width="60" height="60" rx="8" fill="#1c2733" stroke="#009639" stroke-width="2"/>
+        <text x="640" y="78" font-family="JetBrains Mono" font-size="9" fill="#e7edf3" text-anchor="middle">LB</text><text x="640" y="92" font-family="JetBrains Mono" font-size="7" fill="#7c8b9c" text-anchor="middle">Nginx</text>
+        <rect x="710" y="50" width="60" height="60" rx="8" fill="#1c2733" stroke="#f43f5e" stroke-width="2"/>
+        <text x="740" y="78" font-family="JetBrains Mono" font-size="9" fill="#e7edf3" text-anchor="middle">MONITOR</text><text x="740" y="92" font-family="JetBrains Mono" font-size="7" fill="#7c8b9c" text-anchor="middle">Prometheus</text>
+        <circle cx="40" cy="140" r="3" fill="#2496ed" opacity="0.3"/>
+        <circle cx="140" cy="140" r="3" fill="#f97316" opacity="0.3"/>
+        <circle cx="240" cy="140" r="3" fill="#22c55e" opacity="0.3"/>
+        <circle cx="340" cy="140" r="3" fill="#2496ed" opacity="0.3"/>
+        <circle cx="440" cy="140" r="3" fill="#7b42bc" opacity="0.3"/>
+        <circle cx="540" cy="140" r="3" fill="#326ce5" opacity="0.3"/>
+        <circle cx="640" cy="140" r="3" fill="#009639" opacity="0.3"/>
+        <circle cx="740" cy="140" r="3" fill="#f43f5e" opacity="0.3"/>
+      </svg>
+    </div>
+
+    <div id="stage-cards"></div>
+
+    <div id="summary-wrap">
+      <p class="wf-eyebrow">Reference</p>
+      <h2 class="wf-title" style="font-size:26px;">Workflow Summary Table</h2>
+      <table id="summary-table">
+        <thead><tr><th>Stage</th><th>Tools</th><th>Artifact</th><th>Metric</th></tr></thead>
+        <tbody id="summary-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <button id="back-to-top" title="Back to top">↑</button>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+  <script>
+    (function() {
+      "use strict";
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const STAGES = [{
+        key: 'code', label: 'CODE', tool: 'Git & GitHub', color: '#f97316', group: 'Development',
+        objective: 'Write and version control application code with Git, using feature branches and pull requests.',
+        activities: ['Create feature branch from main', 'Write application code with tests', 'Commit with semantic messages', 'Open PR and get peer review'],
+        input: 'Requirements, design spec', output: 'Reviewed source code',
+        metricName: 'Code Review Time', metricDesc: 'Time from PR open to merge',
+        analogy: 'Writing the blueprint for the container contents.',
+        cmd: "git checkout -b feature/new-api && git add . && git commit -m 'feat: add API endpoint' && git push",
+        yaml: null
+      }, {
+        key: 'build', label: 'BUILD', tool: 'Docker', color: '#2496ed', group: 'Containerization',
+        objective: 'Package the application into a lightweight, portable Docker container image.',
+        activities: ['Write Dockerfile with multi-stage builds', 'Install dependencies and compile', 'Optimize layer caching', 'Tag with semantic version'],
+        input: 'Source code, Dockerfile', output: 'Docker container image',
+        metricName: 'Build Time', metricDesc: 'Time from docker build start to finish',
+        analogy: 'Packing the goods into a standardized shipping container.',
+        cmd: "docker build -t myapp:1.2.3 --build-arg ENV=prod .",
+        yaml: "FROM node:18-alpine AS builder\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM nginx:alpine\nCOPY --from=builder /app/dist /usr/share/nginx/html\nEXPOSE 80"
+      }, {
+        key: 'test', label: 'TEST', tool: 'Jest & Cypress', color: '#22c55e', group: 'Quality',
+        objective: 'Run comprehensive tests including unit, integration, and E2E to ensure quality.',
+        activities: ['Run unit tests with Jest', 'Run integration tests against mocks', 'Run E2E tests with Cypress', 'Generate coverage reports'],
+        input: 'Container image, test suites', output: 'Test results, coverage report',
+        metricName: 'Test Coverage', metricDesc: '% of code covered by tests',
+        analogy: 'Quality inspection before shipping.',
+        cmd: "npm run test:unit && npm run test:integration && npm run test:e2e",
+        yaml: null
+      }, {
+        key: 'push', label: 'PUSH', tool: 'AWS ECR', color: '#ff9900', group: 'Registry',
+        objective: 'Push the built container image to AWS Elastic Container Registry (ECR).',
+        activities: ['Authenticate to AWS ECR', 'Tag image with registry URL', 'Push image to ECR repository', 'Scan for vulnerabilities'],
+        input: 'Docker image, AWS credentials', output: 'Image in ECR',
+        metricName: 'Push Time', metricDesc: 'Time to upload image to ECR',
+        analogy: 'Loading the container onto the ship for transport.',
+        cmd: "aws ecr get-login-password | docker login --username AWS --password-stdin <account>.dkr.ecr.us-east-1.amazonaws.com && docker push <repo>/myapp:1.2.3",
+        yaml: null
+      }, {
+        key: 'iac', label: 'IAC', tool: 'Terraform', color: '#7b42bc', group: 'Infrastructure',
+        objective: 'Define and provision AWS infrastructure using Infrastructure as Code with Terraform.',
+        activities: ['Write Terraform configurations (VPC, EKS, RDS)', 'Plan infrastructure changes', 'Review and approve changes', 'Apply infrastructure updates'],
+        input: 'Terraform configs, variables', output: 'AWS infrastructure',
+        metricName: 'Infra Drift', metricDesc: 'Configuration drift detection',
+        analogy: 'Building the port and distribution center before the ship arrives.',
+        cmd: "terraform plan -var='env=prod' && terraform apply -auto-approve",
+        yaml: "provider \"aws\" {\n  region = var.aws_region\n}\n\nresource \"aws_eks_cluster\" \"main\" {\n  name     = \"myapp-cluster\"\n  role_arn = aws_iam_role.eks.arn\n  vpc_config {\n    subnet_ids = var.subnet_ids\n  }\n}\n\nresource \"aws_ecr_repository\" \"app\" {\n  name = \"myapp\"\n}"
+      }, {
+        key: 'deploy', label: 'DEPLOY', tool: 'Kubernetes', color: '#326ce5', group: 'Orchestration',
+        objective: 'Deploy the container image to Kubernetes cluster with rolling updates.',
+        activities: ['Create Kubernetes manifests (Deployment, Service)', 'Configure rolling update strategy', 'Apply manifests to cluster', 'Verify deployment health'],
+        input: 'K8s manifests, ECR image', output: 'Running application in K8s',
+        metricName: 'Deploy Time', metricDesc: 'Time to complete rolling update',
+        analogy: 'Unloading containers and distributing them to the right racks.',
+        cmd: "kubectl set image deployment/myapp myapp=<repo>/myapp:1.2.3 && kubectl rollout status deployment/myapp",
+        yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: myapp\nspec:\n  replicas: 3\n  strategy:\n    type: RollingUpdate\n    rollingUpdate:\n      maxSurge: 1\n      maxUnavailable: 0\n  selector:\n    matchLabels:\n      app: myapp\n  template:\n    metadata:\n      labels:\n        app: myapp\n    spec:\n      containers:\n      - name: myapp\n        image: <account>.dkr.ecr.us-east-1.amazonaws.com/myapp:1.2.3\n        ports:\n        - containerPort: 80"
+      }, {
+        key: 'scale', label: 'SCALE', tool: 'Kubernetes HPA', color: '#00b4d8', group: 'Scaling',
+        objective: 'Automatic scaling of application pods based on CPU/memory metrics.',
+        activities: ['Configure HPA with min/max replicas', 'Set CPU and memory thresholds', 'Monitor scaling events', 'Adjust thresholds based on load'],
+        input: 'K8s cluster, metrics', output: 'Auto-scaled application',
+        metricName: 'Scale Time', metricDesc: 'Time to scale up on load',
+        analogy: 'Adding more warehouse staff during peak hours.',
+        cmd: "kubectl autoscale deployment myapp --min=2 --max=10 --cpu-percent=70",
+        yaml: null
+      }, {
+        key: 'lb', label: 'LOAD BALANCE', tool: 'Nginx Ingress', color: '#009639', group: 'Traffic',
+        objective: 'Route external traffic to the application using Nginx Ingress Controller.',
+        activities: ['Deploy Nginx Ingress Controller', 'Create Ingress resources', 'Configure SSL/TLS certificates', 'Set up path-based routing'],
+        input: 'K8s Service, Ingress config', output: 'Ingress with load balancing',
+        metricName: 'Request Latency', metricDesc: 'P99 latency through Ingress',
+        analogy: 'The shipping terminal that routes containers to their final destinations.',
+        cmd: "kubectl apply -f ingress.yaml && kubectl get ingress -w",
+        yaml: "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: myapp-ingress\n  annotations:\n    nginx.ingress.kubernetes.io/rewrite-target: /\nspec:\n  rules:\n  - host: myapp.example.com\n    http:\n      paths:\n      - path: /\n        pathType: Prefix\n        backend:\n          service:\n            name: myapp-service\n            port:\n              number: 80"
+      }, {
+        key: 'monitor', label: 'MONITOR', tool: 'Prometheus & Grafana', color: '#f43f5e', group: 'Observability',
+        objective: 'Collect and visualize application and infrastructure metrics.',
+        activities: ['Deploy Prometheus for metrics collection', 'Set up Grafana dashboards', 'Configure alerts for critical metrics', 'Monitor application health and SLIs'],
+        input: 'Application metrics, K8s metrics', output: 'Dashboards, alerts, insights',
+        metricName: 'Uptime', metricDesc: 'Service availability percentage',
+        analogy: 'The tracking dashboard showing every shipment\'s status in real-time.',
+        cmd: "kubectl port-forward svc/prometheus 9090:9090 & kubectl port-forward svc/grafana 3000:3000",
+        yaml: null
+      }];
+      STAGES.forEach((s, i) => s.idx = i);
+
+      const GROUP_COLORS = {
+        'Development': '#f97316', 'Containerization': '#2496ed', 'Quality': '#22c55e',
+        'Registry': '#ff9900', 'Infrastructure': '#7b42bc', 'Orchestration': '#326ce5',
+        'Scaling': '#00b4d8', 'Traffic': '#009639', 'Observability': '#f43f5e'
+      };
+
+      const heroEl = document.getElementById('hero');
+      const wrap = document.getElementById('canvas-wrap');
+      function heroSize() { return { w: heroEl.clientWidth, h: heroEl.clientHeight }; }
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x080b10, 0.018);
+      let sz = heroSize();
+      const camera = new THREE.PerspectiveCamera(48, sz.w / sz.h, 0.1, 500);
+      camera.position.set(reducedMotion ? 0 : 0, reducedMotion ? 5.5 : 17, reducedMotion ? 19 : 46);
+      camera.lookAt(0, 0, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(sz.w, sz.h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      wrap.appendChild(renderer.domElement);
+
+      const rootGroup = new THREE.Group();
+      rootGroup.rotation.x = 0.28;
+      scene.add(rootGroup);
+
+      function makeStarfield(count) {
+        const geo = new THREE.BufferGeometry();
+        const positions = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const r = 26 + Math.random() * 55;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos((Math.random() * 2) - 1);
+          positions[i*3] = r * Math.sin(phi) * Math.cos(theta);
+          positions[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+          positions[i*3+2] = r * Math.cos(phi);
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const mat = new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.11, transparent: true, opacity: 0.5, sizeAttenuation: true, blending: THREE.AdditiveBlending, depthWrite: false });
+        return new THREE.Points(geo, mat);
+      }
+      const starField = makeStarfield(reducedMotion ? 120 : 340);
+      scene.add(starField);
+
+      function lemniscatePoint(t, a = 7.2) {
+        const denom = 1 + Math.sin(t) * Math.sin(t);
+        const x = a * Math.cos(t) / denom;
+        const z = a * Math.sin(t) * Math.cos(t) / denom;
+        const y = Math.sin(t * 2) * 0.5;
+        return new THREE.Vector3(x, y, z);
+      }
+      const curvePts = [];
+      for (let i = 0; i <= 260; i++) {
+        const t = (i / 260) * Math.PI * 2;
+        curvePts.push(lemniscatePoint(t));
+      }
+      const curve = new THREE.CatmullRomCurve3(curvePts, true, 'catmullrom', 0.12);
+
+      const tubeGeom = new THREE.TubeGeometry(curve, 380, 0.05, 8, true);
+      rootGroup.add(new THREE.Mesh(tubeGeom, new THREE.MeshBasicMaterial({ color: 0x28394a, transparent: true, opacity: 0.55 })));
+      const glowGeom = new THREE.TubeGeometry(curve, 380, 0.11, 8, true);
+      rootGroup.add(new THREE.Mesh(glowGeom, new THREE.MeshBasicMaterial({ color: 0x14202c, transparent: true, opacity: 0.25 })));
+
+      const nodeObjs = STAGES.map((stage) => {
+        const u = stage.idx / STAGES.length;
+        const pos = curve.getPointAt(u);
+        const colorHex = new THREE.Color(stage.color);
+        const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: colorHex }));
+        mesh.position.copy(pos);
+        mesh.userData = { stage };
+        rootGroup.add(mesh);
+
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.40, 32), new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        ring.position.copy(pos);
+        rootGroup.add(ring);
+
+        const labelEl = document.createElement('div');
+        labelEl.className = 'node-label';
+        labelEl.innerHTML = `<span class="idx">${String(stage.idx+1).padStart(2,'0')}</span><span class="dot" style="background:${stage.color}; color:${stage.color}"></span><span class="txt">${stage.label}</span>`;
+        labelEl.addEventListener('click', () => openPanel(stage));
+        document.getElementById('labels').appendChild(labelEl);
+
+        return { mesh, ring, u, stage, labelEl, wasActive: false };
+      });
+
+      const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 20), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      rootGroup.add(pulse);
+      const pulseGlow = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 16), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }));
+      rootGroup.add(pulseGlow);
+
+      const TRAIL_N = 24;
+      const trailDots = [];
+      for (let ti = 0; ti < TRAIL_N; ti++) {
+        const frac = ti / TRAIL_N;
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.1 * (1 - frac) + 0.01, 8, 8), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: Math.max(0, 1 - frac * 1.15) }));
+        rootGroup.add(dot);
+        trailDots.push(dot);
+      }
+
+      const pulseState = { t: 0 };
+      let runAnim = anime({
+        targets: pulseState,
+        t: 1,
+        duration: reducedMotion ? 30000 : 18000,
+        easing: 'linear',
+        loop: true,
+        autoplay: true
+      });
+
+      const hudEl = document.getElementById('hud-stage');
+      const progressFill = document.getElementById('progress-fill');
+      const progressLabel = document.getElementById('progress-label');
+
+      function announceStage(stage) {
+        anime({
+          targets: hudEl,
+          opacity: [1, 0],
+          duration: 140,
+          easing: 'easeInQuad',
+          complete: () => {
+            hudEl.innerHTML = `${String(stage.idx+1).padStart(2,'0')}/10 · ${stage.label} · ${stage.tool}`;
+            hudEl.style.color = stage.color;
+            anime({ targets: hudEl, opacity: [0, 1], duration: 280, easing: 'easeOutQuad' });
+          }
+        });
+      }
+
+      function pingNode(n) {
+        anime({ targets: n.ring.scale, x: [1, 1.9], y: [1, 1.9], z: [1, 1.9], duration: 650, easing: 'easeOutQuad' });
+        anime({ targets: n.ring.material, opacity: [0.9, 0.15], duration: 650, easing: 'easeOutQuad', complete: () => { n.ring.material.opacity = 0.45; n.ring.scale.set(1,1,1); } });
+      }
+
+      let isDragging = false;
+
+      function render() {
+        requestAnimationFrame(render);
+        const t = ((pulseState.t % 1) + 1) % 1;
+        pulse.position.copy(curve.getPointAt(t));
+        pulseGlow.position.copy(pulse.position);
+
+        for (let i = 0; i < TRAIL_N; i++) {
+          let tt = t - i * 0.007;
+          tt = ((tt % 1) + 1) % 1;
+          trailDots[i].position.copy(curve.getPointAt(tt));
+        }
+
+        nodeObjs.forEach(n => {
+          let d = Math.abs(t - n.u);
+          d = Math.min(d, 1 - d);
+          const active = d < 0.025;
+          if (active && !n.wasActive) { pingNode(n); announceStage(n.stage); }
+          n.wasActive = active;
+          n.ring.lookAt(camera.position);
+        });
+
+        const progress = t * 100;
+        progressFill.style.width = progress + '%';
+        const currentIdx = Math.floor(t * STAGES.length);
+        if (currentIdx < STAGES.length) progressLabel.textContent = STAGES[currentIdx].label;
+
+        if (!isDragging && !reducedMotion) { rootGroup.rotation.y += 0.0012; starField.rotation.y += 0.00022; starField.rotation.x += 0.00009; }
+        camera.lookAt(0, 0, 0);
+        updateLabels();
+        renderer.render(scene, camera);
+      }
+
+      function updateLabels() {
+        rootGroup.updateMatrixWorld();
+        const s = heroSize();
+        nodeObjs.forEach(n => {
+          const v = n.mesh.position.clone().applyMatrix4(rootGroup.matrixWorld).project(camera);
+          n.labelEl.style.left = ((v.x * 0.5 + 0.5) * s.w) + 'px';
+          n.labelEl.style.top = ((-v.y * 0.5 + 0.5) * s.h) + 'px';
+          n.labelEl.style.opacity = v.z < 1 ? '1' : '0';
+        });
+      }
+
+      let lastX = 0, lastY = 0;
+      wrap.addEventListener('pointerdown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; wrap.classList.add('dragging'); });
+      window.addEventListener('pointerup', () => { isDragging = false; wrap.classList.remove('dragging'); });
+      window.addEventListener('pointerleave', () => { isDragging = false; wrap.classList.remove('dragging'); });
+      window.addEventListener('pointermove', e => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        rootGroup.rotation.y += dx * 0.005;
+        rootGroup.rotation.x = THREE.MathUtils.clamp(rootGroup.rotation.x + dy * 0.004, -0.9, 0.9);
+        lastX = e.clientX; lastY = e.clientY;
+      });
+
+      let touchStartX = 0, touchStartY = 0;
+      wrap.addEventListener('touchstart', e => { const touch = e.touches[0]; touchStartX = touch.clientX; touchStartY = touch.clientY; }, { passive: true });
+      wrap.addEventListener('touchmove', e => {
+        if (!touchStartX) return;
+        const touch = e.touches[0];
+        const dx = touch.clientX - touchStartX, dy = touch.clientY - touchStartY;
+        rootGroup.rotation.y += dx * 0.005;
+        rootGroup.rotation.x = THREE.MathUtils.clamp(rootGroup.rotation.x + dy * 0.004, -0.9, 0.9);
+        touchStartX = touch.clientX; touchStartY = touch.clientY;
+      }, { passive: true });
+      wrap.addEventListener('touchend', () => { touchStartX = 0; touchStartY = 0; }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        const s = heroSize();
+        camera.aspect = s.w / s.h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(s.w, s.h);
+      });
+
+      const tooltip = document.getElementById('tooltip');
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      wrap.addEventListener('mousemove', e => {
+        const rect = wrap.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const meshes = nodeObjs.map(n => n.mesh);
+        const intersects = raycaster.intersectObjects(meshes);
+        if (intersects.length > 0) {
+          const stage = intersects[0].object.userData.stage;
+          if (stage) {
+            tooltip.style.display = 'block';
+            tooltip.style.left = Math.min(e.clientX + 16, window.innerWidth - 300) + 'px';
+            tooltip.style.top = Math.min(e.clientY - 10, window.innerHeight - 130) + 'px';
+            tooltip.innerHTML = `<div class="tt-title" style="color:${stage.color}">${stage.label}</div><div class="tt-sub">${stage.tool}</div><div class="tt-detail">${stage.metricName}: ${stage.metricDesc}</div>`;
+          }
+        } else { tooltip.style.display = 'none'; }
+      });
+      wrap.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+
+      const panelEl = document.getElementById('panel');
+      const panelIcon = document.getElementById('panel-icon');
+      const panelEyebrow = document.getElementById('panel-eyebrow');
+      const panelTitle = document.getElementById('panel-title');
+      const panelObjective = document.getElementById('panel-objective');
+      const panelCmd = document.getElementById('panel-cmd');
+      const panelViewMore = document.getElementById('panel-view-more');
+      let panelOpen = false, currentStage = null;
+
+      function openPanel(stage) {
+        currentStage = stage;
+        panelIcon.style.background = stage.color;
+        panelIcon.textContent = stage.tool.replace(/[&(].*$/, '').trim().split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+        panelEyebrow.textContent = `STAGE ${String(stage.idx+1).padStart(2,'0')}/10 · ${stage.label}`;
+        panelTitle.textContent = stage.tool;
+        panelObjective.textContent = stage.objective;
+        panelCmd.textContent = stage.cmd;
+        panelOpen = true;
+        panelEl.classList.add('open');
+      }
+      function closePanel() { panelOpen = false; panelEl.classList.remove('open'); }
+      document.getElementById('panel-close').addEventListener('click', closePanel);
+      panelViewMore.addEventListener('click', () => { if (currentStage) { closePanel(); setTimeout(() => scrollToStage(currentStage.key), 150); } });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === ' ' || e.key === 'Space') { e.preventDefault(); document.getElementById('play-toggle').click(); }
+        if (e.key === 'Escape' && panelOpen) closePanel();
+        const num = parseInt(e.key);
+        if (num >= 1 && num <= 9) { if (STAGES[num-1]) openPanel(STAGES[num-1]); }
+        if (e.key === '0' && STAGES[9]) openPanel(STAGES[9]);
+      });
+
+      const legend = document.getElementById('legend');
+      STAGES.forEach(stage => {
+        const btn = document.createElement('button');
+        btn.className = 'leg-btn';
+        btn.innerHTML = `<span class="sw" style="background:${stage.color}"></span>${stage.label}`;
+        btn.addEventListener('click', e => { e.stopPropagation(); openPanel(stage); });
+        legend.appendChild(btn);
+      });
+
+      let playing = true;
+      document.getElementById('play-toggle').addEventListener('click', function() {
+        playing = !playing;
+        if (playing) { runAnim.play(); this.textContent = '❚❚'; } else { runAnim.pause(); this.textContent = '▶'; }
+      });
+
+      let themeDark = true;
+      document.getElementById('theme-toggle').addEventListener('click', function() {
+        themeDark = !themeDark;
+        const root = document.documentElement;
+        if (themeDark) {
+          root.style.setProperty('--bg', '#080b10'); root.style.setProperty('--text', '#e7edf3');
+          root.style.setProperty('--panel', '#0f151d'); root.style.setProperty('--line', '#1c2733');
+          root.style.setProperty('--line2', '#141c26'); root.style.setProperty('--muted', '#7c8b9c');
+          root.style.setProperty('--muted2', '#576573'); root.style.setProperty('--card', '#0d131b');
+          this.textContent = '🌓';
+        } else {
+          root.style.setProperty('--bg', '#f0f4fa'); root.style.setProperty('--text', '#1a2330');
+          root.style.setProperty('--panel', '#e8ecf3'); root.style.setProperty('--line', '#c0cbd8');
+          root.style.setProperty('--line2', '#d0dce8'); root.style.setProperty('--muted', '#5a6a7a');
+          root.style.setProperty('--muted2', '#8a9aaa'); root.style.setProperty('--card', '#e4eaf2');
+          this.textContent = '☀️';
+        }
+      });
+
+      function se(tag, attrs) {
+        const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        if (attrs) for (let k in attrs) e.setAttribute(k, attrs[k]);
+        return e;
+      }
+      const TRACK = '#28394a';
+
+      const MECH = {
+        code: function(svg, color) {
+          const ys = [28, 50, 72, 94], widths = [130, 100, 150, 80];
+          const bars = ys.map((y,i) => {
+            const r = se('rect', { x: 20, y, width: 0, height: 8, rx: 3, fill: i === 0 ? color : TRACK });
+            svg.appendChild(r); return r;
+          });
+          const cursor = se('rect', { x: 20, y: 94, width: 7, height: 10, fill: color, opacity: 0 });
+          svg.appendChild(cursor);
+          const tl = anime.timeline({ loop: true, autoplay: false });
+          bars.forEach((bar,i) => tl.add({ targets: bar, width: [0, widths[i]], duration: 380, easing: 'easeOutQuad' }, i * 420));
+          tl.add({ targets: cursor, opacity: [0,1,0,1,0], duration: 900, easing: 'linear' }, ys.length * 420);
+          return tl;
+        },
+        build: function(svg, color) {
+          const box = se('rect', { x: 70, y: 38, width: 72, height: 54, rx: 4, fill: 'none', stroke: color, 'stroke-width': 2 });
+          const lid = se('rect', { x: 70, y: 38, width: 72, height: 8, rx: 3, fill: color });
+          const parts = [
+            se('rect', { x: 18, y: 18, width: 14, height: 14, rx: 2, fill: TRACK }),
+            se('rect', { x: 18, y: 54, width: 14, height: 14, rx: 2, fill: TRACK }),
+            se('rect', { x: 18, y: 90, width: 14, height: 14, rx: 2, fill: TRACK })
+          ];
+          svg.appendChild(box); parts.forEach(p => svg.appendChild(p)); svg.appendChild(lid);
+          const lock = se('circle', { cx: 106, cy: 66, r: 5, fill: 'none', stroke: '#fff', 'stroke-width': 2, opacity: 0 });
+          svg.appendChild(lock);
+          const tl = anime.timeline({ loop: true, autoplay: false });
+          tl.add({ targets: parts[0], translateX: [0,76], translateY: [0,30], opacity: [1,0], duration: 500, easing: 'easeInQuad' }, 0)
+            .add({ targets: parts[1], translateX: [0,80], translateY: [0,0], opacity: [1,0], duration: 500, easing: 'easeInQuad' }, 150)
+            .add({ targets: parts[2], translateX: [0,76], translateY: [0,-30], opacity: [1,0], duration: 500, easing: 'easeInQuad' }, 300)
+            .add({ targets: lid, translateY: [-26,0], duration: 400, easing: 'easeOutBack' }, 780)
+            .add({ targets: lock, opacity: [0,1], scale: [0.5,1], duration: 300, easing: 'easeOutQuad' }, 1150);
+          return tl;
+        },
+        test: function(svg, color) {
+          const xs = [20,56,92,128,164];
+          const squares = xs.map(x => {
+            const s = se('rect', { x, y: 58, width: 22, height: 22, rx: 4, fill: TRACK });
+            svg.appendChild(s); return s;
+          });
+          const glass = se('g');
+          glass.appendChild(se('circle', { cx: 0, cy: 0, r: 13, fill: 'none', stroke: color, 'stroke-width': 3 }));
+          glass.appendChild(se('line', { x1: 9, y1: 9, x2: 18, y2: 18, stroke: color, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+          glass.setAttribute('transform', 'translate(15,69)');
+          svg.appendChild(glass);
+          const tl = anime.timeline({ loop: true, autoplay: false });
+          tl.add({ targets: glass, translateX: [0,190], duration: 1900, easing: 'easeInOutQuad' }, 0);
+          squares.forEach((sq,i) => tl.add({ targets: sq, fill: [TRACK, '#22c55e'], duration: 200, easing: 'linear' }, 260 + i * 350));
+          tl.add({ targets: squares, fill: ['#22c55e', TRACK], duration: 1, easing: 'linear' }, 2900);
+          return tl;
+        },
+        push: function(svg, color) {
+          const cloud = se('path', { d: 'M144 68 a12 12 0 0 1 22 -4 a10 10 0 0 1 3 19 h-34 a10 10 0 0 1 9 -15z', fill: 'none', stroke: color, 'stroke-width': 2.5 });
+          svg.appendChild(cloud);
+          const container = se('rect', { x: 20, y: 78, width: 26, height: 16, rx: 2, fill: color });
+          svg.appendChild(container);
+          const arrow = se('path', { d: 'M70 86 L100 86 L94 80 M100 86 L94 92', fill: 'none', stroke: TRACK, 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+          svg.appendChild(arrow);
+          const tl = anime.timeline({ loop: true, autoplay: false });
+          tl.add({ targets: container, translateX: [0,120], duration: 1600, easing: 'easeInOutQuad' }, 0)
+            .add({ targets: cloud, scale: [1,1.15,1], duration: 400, easing: 'easeOutQuad' }, 1550)
+            .add({ targets: container, translateX: [120,120], duration: 1, easing: 'linear' }, 2500);
+          return tl;
+        },
+        iac: function(svg, color) {
+          const blocks = [
+            se('rect', { x: 20, y: 30, width: 50, height: 20, rx: 3, fill: 'none', stroke: color, 'stroke-width': 2 }),
+            se('rect', { x: 20, y: 58, width: 50, height: 20, rx: 3, fill: 'none', stroke: color, 'stroke-width': 2 }),
+            se('rect', { x: 20, y: 86, width: 50, height: 20, rx: 3, fill: 'none', stroke: color, 'stroke-width': 2 })
+          ];
+          blocks.forEach(b => svg.appendChild(b));
+          const cloud = se('path', { d: 'M144 68 a12 12 0 0 1 22 -4 a10 10 0 0 1 3 19 h-34 a10 10 0 0 1 9 -15z', fill: 'none', stroke: '#ff9900', 'stroke-width': 2.5 });
+          svg.appendChild(cloud);
+          const tl = anime.timeline({ loop: true, autoplay: false });
+          blocks.forEach((b,i) => tl.add({ targets: b, opacity: [0.3,1], duration: 300, easing: 'easeOutQuad' }, i * 350));
+          tl.add({ targets: cloud, scale: [1,1.12,1], duration: 400, easing: 'easeOutQuad' }, 1200);
+          return tl;
+        },
+        deploy: function(svg, color) {
+          const pods = [];
+          for (let i = 0; i < 3; i++) {
+            const p = se('rect', { x: 40 + i * 50, y: 60, width: 30, height: 36, rx: 3, fill: 'none', stroke: color, 'stroke-width': 2 });
+            svg.appendChild(p); pods.push(p);
+          }
+          const arrow = se('path', { d: 'M20 78 L30 78', fill: 'none', stroke: TRACK, 'stroke-width': 2 });
+          svg.appendChild(arrow);
+          const tl = anime.timeline({ loop: true, autoplay: false });
+          pods.forEach((p,i) => tl.add({ targets: p, fill: [TRACK, color + '44'], duration: 400, easing: 'easeOutQuad' }, 300 + i * 350));
+          return tl;
+        },
+        scale: function(svg, color) {
+          const pods = [];
+          for (let i = 0; i < 5; i++) {
+            const p = se('rect', { x: 20 + i * 40, y: 60, width: 22, height: 30, rx: 3, fill: i < 3 ? color + '66' : TRACK, stroke: color, 'stroke-width': 1.5 });
+            svg.appendChild(p); pods.push(p);
+          }
+          const plus = se('text', { x: 210, y: 78, 'font-size': 18, fill: color, 'font-family': 'monospace' });
+          plus.textContent = '+';
+          svg.appendChild(plus);
+          const tl = anime.timeline({ loop: true, autoplay: false });
+          tl.add({ targets: pods[3], fill: [TRACK, color + '66'], duration: 400, easing: 'easeOutQuad' }, 600)
+            .add({ targets: pods[4], fill: [TRACK, color + '66'], duration: 400, easing: 'easeOutQuad' }, 1000)
+            .add({ targets: pods[3], fill: [color + '66', TRACK], duration: 400, easing: 'easeOutQuad' }, 2000)
+            .add({ targets: pods[4], fill: [color + '66', TRACK], duration: 400, easing: 'easeOutQuad' }, 2400);
+          return tl;
+        },
+        lb: function(svg, color) {
+          const circle = se('circle', { cx: 120, cy: 60, r: 30, fill: 'none', stroke: color, 'stroke-width': 2.5 });
+          svg.appendChild(circle);
+          const paths = [
+            se('path', { d: 'M40 60 L90 60', fill: 'none', stroke: TRACK, 'stroke-width': 1.5 }),
+            se('path', { d: 'M150 60 L200 60', fill: 'none', stroke: TRACK, 'stroke-width': 1.5 })
+          ];
+          paths.forEach(p => svg.appendChild(p));
+          const servers = [];
+          for (let i = 0; i < 3; i++) {
+            const s = se('rect', { x: 200, y: 48 + i * 16, width: 20, height: 10, rx: 2, fill: TRACK });
+            svg.appendChild(s); servers.push(s);
+          }
+          const tl = anime.timeline({ loop: true, autoplay: false });
+          servers.forEach((s,i) => tl.add({ targets: s, fill: [TRACK, '#22c55e'], duration: 300, easing: 'easeOutQuad' }, 500 + i * 300));
+          return tl;
+        },
+        monitor: function(svg, color) {
+          const cx = 60, cy = 60, r = 44;
+          svg.appendChild(se('circle', { cx, cy, r, fill: 'none', stroke: TRACK, 'stroke-width': 1.5 }));
+          svg.appendChild(se('circle', { cx, cy, r: r * 0.66, fill: 'none', stroke: TRACK, 'stroke-width': 1 }));
+          svg.appendChild(se('circle', { cx, cy, r: r * 0.33, fill: 'none', stroke: TRACK, 'stroke-width': 1 }));
+          const sweep = se('path', { d: `M${cx} ${cy} L${cx} ${cy-r} A${r} ${r} 0 0 1 ${cx+r*0.7} ${cy-r*0.7} Z`, fill: color, opacity: 0.28, 'transform-origin': cx + 'px ' + cy + 'px' });
+          svg.appendChild(sweep);
+          const blips = [[cx+18, cy-10], [cx-14, cy+16], [cx+8, cy+20], [cx-20, cy-14]].map(p => {
+            const b = se('circle', { cx: p[0], cy: p[1], r: 3, fill: color, opacity: 0 });
+            svg.appendChild(b); return b;
+          });
+          const bars = [0,1,2,3].map(i => {
+            const b = se('rect', { x: 150 + i * 16, y: 90, width: 9, height: 0, rx: 2, fill: color });
+            svg.appendChild(b); return b;
+          });
+          const rot = anime({ targets: sweep, rotate: 360, duration: 3000, easing: 'linear', loop: true, autoplay: false });
+          const blipAnim = anime({ targets: blips, opacity: [0,1,0], duration: 900, delay: anime.stagger(700, { start: 200 }), loop: true, easing: 'easeInOutQuad', autoplay: false });
+          const barsTl = anime.timeline({ loop: true, autoplay: false });
+          const heights = [24,34,16,30];
+          bars.forEach((b,i) => {
+            barsTl.add({ targets: b, height: [6, heights[i]], y: [96, 90 - heights[i]], duration: 600, easing: 'easeInOutQuad' }, i * 180)
+              .add({ targets: b, height: [heights[i], 6], y: [90 - heights[i], 96], duration: 600, easing: 'easeInOutQuad' }, 1400 + i * 180);
+          });
+          return { play: () => { rot.play(); blipAnim.play(); barsTl.play(); }, pause: () => { rot.pause(); blipAnim.pause(); barsTl.pause(); } };
+        }
+      };
+
+      const cardsWrap = document.getElementById('stage-cards');
+      const summaryBody = document.getElementById('summary-body');
+      let lastGroup = null;
+
+      STAGES.forEach(stage => {
+        if (stage.group !== lastGroup) {
+          lastGroup = stage.group;
+          const gLabel = document.createElement('div');
+          gLabel.className = 'wf-group-label card-reveal';
+          gLabel.style.color = GROUP_COLORS[stage.group] || '#38bdf8';
+          gLabel.innerHTML = `<span class="ln"></span><span class="tag" style="background:${GROUP_COLORS[stage.group] || '#38bdf8'}22; color:${GROUP_COLORS[stage.group] || '#38bdf8'}">${stage.group}</span><span class="ln"></span>`;
+          cardsWrap.appendChild(gLabel);
+        }
+
+        const card = document.createElement('div');
+        card.className = 'wf-card card-reveal';
+        card.id = 'wf-' + stage.key;
+        card.style.setProperty('--accent', stage.color + '40');
+
+        const activitiesHtml = stage.activities.map(a => `<li>${a}</li>`).join('');
+        const toolNames = stage.tool.split(/&|\//).map(x => x.trim()).filter(Boolean);
+        const toolsHtml = toolNames.map(tn => `<span class="wf-tool-chip" style="border-color:${stage.color}55; color:${stage.color}">${tn}</span>`).join('');
+
+        let yamlHtml = '';
+        if (stage.yaml) {
+          const yamlLines = stage.yaml.split('\n');
+          const yamlFormatted = yamlLines.map(line => {
+            if (line.startsWith('#')) return `<span class="yaml-comment">${line}</span>`;
+            const parts = line.split(':');
+            if (parts.length > 1 && !line.includes('#')) {
+              return `<span class="yaml-key">${parts[0]}</span>:${parts.slice(1).join(':')}`;
+            }
+            return line;
+          }).join('\n');
+          yamlHtml = `<div class="wf-yaml">${yamlFormatted}</div>`;
+        }
+
+        card.innerHTML = `
+          <div class="wf-num" style="color:${stage.color}55">${String(stage.idx+1).padStart(2,'0')}</div>
+          <div class="wf-body">
+            <div>
+              <div class="wf-heading"><span class="wf-sw" style="background:${stage.color}"></span><span class="wf-stage-label">${stage.label}</span></div>
+              <h3 class="wf-tool">${stage.tool}</h3>
+              <p class="wf-objective">${stage.objective}</p>
+              <p class="wf-analogy"><b>Like shipping:</b> ${stage.analogy}</p>
+              <ul class="wf-activities" style="--dot:${stage.color}">${activitiesHtml}</ul>
+            </div>
+            <div class="wf-side">
+              <div class="wf-flow"><span class="wf-chip">${stage.input}</span><span class="wf-arrow">→</span><span class="wf-chip" style="border-color:${stage.color}55;color:${stage.color}">${stage.output}</span></div>
+              <div class="wf-label-sm">Tooling</div>
+              <div class="wf-tools">${toolsHtml}</div>
+              <div class="wf-metric" style="--dot:${stage.color}"><b>${stage.metricName}</b>${stage.metricDesc}</div>
+              <div class="wf-label-sm">Example command</div>
+              <div class="wf-cmd">${stage.cmd}</div>
+              ${stage.yaml ? `<div class="wf-label-sm" style="margin-top:12px;">Config</div>${yamlHtml}` : ''}
+            </div>
+            <div class="wf-mech">
+              <div class="wf-mech-top"><span class="wf-mech-label">How it works</span><span class="wf-mech-label" style="color:${stage.color}">${stage.label}</span></div>
+              <div class="wf-mech-canvas" id="mech-${stage.key}"></div>
+            </div>
+          </div>
+        `;
+        cardsWrap.appendChild(card);
+
+        const mechHost = card.querySelector('#mech-' + stage.key);
+        if (mechHost && MECH[stage.key]) {
+          const mechSvg = se('svg', { viewBox: '0 0 240 120' });
+          mechHost.appendChild(mechSvg);
+          const mechAnim = MECH[stage.key](mechSvg, stage.color);
+          if ('IntersectionObserver' in window) {
+            const obs = new IntersectionObserver(entries => {
+              entries.forEach(entry => {
+                if (entry.isIntersecting) { if (mechAnim.play) mechAnim.play(); }
+                else { if (mechAnim.pause) mechAnim.pause(); }
+              });
+            }, { threshold: 0.3 });
+            obs.observe(mechHost);
+          } else {
+            if (mechAnim.play) mechAnim.play();
+          }
+        }
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><span class="st-name"><span class="st-dot" style="background:${stage.color}"></span>${String(stage.idx+1).padStart(2,'0')} ${stage.label}</span></td>
+          <td>${stage.tool}</td>
+          <td>${stage.output}</td>
+          <td>${stage.metricName}</td>
+        `;
+        summaryBody.appendChild(row);
+      });
+
+      window.scrollToStage = function(key) {
+        const el = document.getElementById('wf-' + key);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        anime({ targets: el, boxShadow: ['0 0 0 0 rgba(56,189,248,0)', '0 0 0 3px rgba(56,189,248,0.35)', '0 0 0 0 rgba(56,189,248,0)'], duration: 1400, easing: 'easeOutQuad' });
+      };
+
+      if (!reducedMotion) {
+        anime({ targets: camera.position, x: 0, y: 5.5, z: 19, duration: 2400, delay: 250, easing: 'easeOutQuint' });
+      }
+
+      const uniqueTools = {};
+      STAGES.forEach(s => s.tool.split(/&|\//).forEach(x => uniqueTools[x.trim()] = true));
+      const uniqueToolCount = Object.keys(uniqueTools).length;
+      const statsData = [
+        { label: 'Pipeline Stages', value: STAGES.length, display: null, color: '#38bdf8' },
+        { label: 'Tools & Platforms', value: uniqueToolCount, display: null, color: '#22c55e' },
+        { label: 'Continuous Loop', value: null, display: '∞', color: '#ff9900' }
+      ];
+      const statsWrap = document.getElementById('stats-strip');
+      statsData.forEach(st => {
+        const box = document.createElement('div');
+        box.className = 'stat-box stat-reveal';
+        const numEl = document.createElement('div');
+        numEl.className = 'stat-num';
+        numEl.style.color = st.color;
+        numEl.textContent = st.display !== null ? st.display : '0';
+        if (st.value !== null) numEl.dataset.target = st.value;
+        const labEl = document.createElement('div');
+        labEl.className = 'stat-label';
+        labEl.textContent = st.label;
+        box.appendChild(numEl); box.appendChild(labEl);
+        statsWrap.appendChild(box);
+      });
+
+      function revealStat(box) {
+        const numEl = box.querySelector('.stat-num');
+        const target = numEl.dataset.target;
+        if (target !== undefined) {
+          const counter = { val: 0 };
+          anime({ targets: counter, val: [0, parseInt(target,10)], round: 1, duration: 900, easing: 'easeOutQuad', update: () => { numEl.textContent = counter.val; } });
+        }
+        anime({ targets: box, opacity: [0,1], translateY: reducedMotion ? [0,0] : [16,0], duration: 600, easing: 'easeOutQuad' });
+      }
+      if ('IntersectionObserver' in window) {
+        const statObs = new IntersectionObserver(entries => {
+          entries.forEach(entry => { if (entry.isIntersecting) { revealStat(entry.target); statObs.unobserve(entry.target); } });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('.stat-reveal').forEach(el => statObs.observe(el));
+      } else {
+        document.querySelectorAll('.stat-reveal').forEach(el => revealStat(el));
+      }
+
+      function revealBlock(el) {
+        anime({ targets: el, opacity: [0,1], translateY: reducedMotion ? [0,0] : [22,0], duration: 650, easing: 'easeOutQuad' });
+      }
+      if ('IntersectionObserver' in window) {
+        const blockObs = new IntersectionObserver(entries => {
+          entries.forEach(entry => { if (entry.isIntersecting) { revealBlock(entry.target); blockObs.unobserve(entry.target); } });
+        }, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' });
+        document.querySelectorAll('.card-reveal, .arch-reveal').forEach(el => blockObs.observe(el));
+      } else {
+        document.querySelectorAll('.card-reveal, .arch-reveal').forEach(el => revealBlock(el));
+      }
+
+      const backBtn = document.getElementById('back-to-top');
+      let backVisible = false;
+      function updateBackBtn() {
+        const show = window.scrollY > window.innerHeight * 0.6;
+        if (show && !backVisible) {
+          backVisible = true;
+          backBtn.style.pointerEvents = 'auto';
+          anime({ targets: backBtn, opacity: [0,1], duration: 280, easing: 'easeOutQuad' });
+        } else if (!show && backVisible) {
+          backVisible = false;
+          backBtn.style.pointerEvents = 'none';
+          anime({ targets: backBtn, opacity: [1,0], duration: 280, easing: 'easeInQuad' });
+        }
+      }
+      window.addEventListener('scroll', () => requestAnimationFrame(updateBackBtn), { passive: true });
+      backBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+      anime({ targets: '.reveal', opacity: [0,1], translateY: reducedMotion ? [0,0] : [14,0], delay: anime.stagger(90), duration: 700, easing: 'easeOutQuad' });
+      anime({ targets: '#run-card', opacity: [0,1], delay: 300, duration: 600, easing: 'easeOutQuad' });
+      anime({ targets: '.leg-btn', opacity: [0,1], translateY: [8,0], delay: anime.stagger(35, { start: 500 }), duration: 500, easing: 'easeOutQuad' });
+
+      setTimeout(() => {
+        const loading = document.getElementById('loading');
+        loading.style.opacity = '0';
+        setTimeout(() => loading.style.display = 'none', 800);
+      }, 700);
+
+      render();
+      announceStage(STAGES[0]);
+      updateBackBtn();
+    })();
+  </script>
+</body>
+</html>

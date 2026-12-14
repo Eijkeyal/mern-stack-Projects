@@ -1,0 +1,45 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  width: 100%;
+  transition: background-color 0.3s ease;
+}
+
+canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1 !important; 
+  pointer-events: none !important; 
+}
+
+.theme-dark {
+  --bg-color: #000000;
+  --text-color: #ffffff;
+  --subtext-color: #cccccc;
+  --nav-bg: #000000;
+  min-height: 100vh;
+  background-color: var(--bg-color);
+  transition: background-color 0.3s ease;
+}
+
+.theme-light {
+  --bg-color: #FFEEE3; 
+  --text-color: #000000; 
+  --subtext-color: #333333; 
+  --nav-bg: #FFEEE3;
+  min-height: 100vh;
+  background-color: var(--bg-color);
+  transition: background-color 0.3s ease;
+}
+
+body:has(.theme-dark) {
+  background-color: #000000;
+}
+
+body:has(.theme-light) {
+  background-color: #FFEEE3;
+}

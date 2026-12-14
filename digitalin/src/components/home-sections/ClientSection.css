@@ -1,0 +1,22 @@
+.client-grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 150px); 
+  justify-content: center; 
+  gap: 15px;
+  width: 100%;
+  max-width: 1600px;
+  margin: 60px auto;
+  padding: 0 5%;
+}
+
+@media (max-width: 768px) {
+  .client-grid-container {
+    grid-template-columns: repeat(auto-fill, 110px); 
+    gap: 10px;
+  }
+  
+  .client-card {
+    height: 70px;
+    padding: 10px;
+  }
+}

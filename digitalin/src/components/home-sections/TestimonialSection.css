@@ -1,0 +1,75 @@
+/* Testimonial Container */
+.testimonial-container {
+  display: flex;
+  align-items: stretch;
+  gap: 30px;
+
+  width: 100%;
+  max-width: 1600px;
+  margin: 60px auto;
+  padding: 0 5%;
+  box-sizing: border-box;
+
+  /* Horizontal scrolling */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: auto;
+
+  /* Hide scrollbar */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  /* Drag interaction */
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.testimonial-container::-webkit-scrollbar {
+  display: none;
+}
+
+/* Card sizing */
+.testimonial-container > .testimonial-card {
+  flex: 0 0 450px;
+  width: 450px;
+  scroll-snap-align: center;
+}
+
+/* While dragging */
+.testimonial-container.dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
+.testimonial-container.dragging .testimonial-card {
+  pointer-events: none;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .testimonial-container {
+    justify-content: flex-start;
+    gap: 20px;
+  }
+
+  .testimonial-container > .testimonial-card {
+    flex-basis: 380px;
+    width: 380px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .testimonial-container {
+    gap: 16px;
+    padding: 0 5%;
+    margin: 40px auto;
+  }
+
+  .testimonial-container > .testimonial-card {
+    flex-basis: 300px;
+    width: 300px;
+  }
+}

@@ -1,0 +1,236 @@
+/* ==========================================================================
+   Search Professionals — Directory / Credential Card theme
+   Fonts: Newsreader (display serif) + Inter (body/UI) + IBM Plex Mono (meta)
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap");
+
+:root {
+  --color-bg: #eceff3;          /* cool slate paper */
+  --color-surface: #ffffff;     /* card surface */
+  --color-ink: #1b2430;         /* near-navy text */
+  --color-ink-soft: #57626f;    /* secondary text */
+  --color-primary: #2f4858;     /* deep teal-navy */
+  --color-primary-soft: #eef2f4;
+  --color-accent: #b08d57;      /* brass */
+  --color-accent-dark: #8f7143;
+  --color-line: #dde1e6;
+
+  --font-display: "Newsreader", Georgia, serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --shadow-card: 0 1px 2px rgba(27, 36, 48, 0.04), 0 8px 24px rgba(27, 36, 48, 0.06);
+  --shadow-card-hover: 0 4px 10px rgba(27, 36, 48, 0.07), 0 16px 32px rgba(27, 36, 48, 0.10);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(27, 36, 48, 0.05) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* ---------- Page shell ---------- */
+
+.main-page {
+  min-height: 100vh;
+  padding: 64px 24px 96px;
+  font-family: var(--font-body);
+  color: var(--color-ink);
+}
+
+.page-title {
+  max-width: 1040px;
+  margin: 0 auto 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  letter-spacing: -0.01em;
+  color: var(--color-primary);
+  text-align: left;
+  position: relative;
+  padding-bottom: 20px;
+}
+
+.page-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 64px;
+  height: 3px;
+  background: var(--color-accent);
+  border-radius: 2px;
+}
+
+/* ---------- Card grid ---------- */
+
+.professional-cards-container {
+  max-width: 1040px;
+  margin: 40px auto 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+
+  /* powers the "No. 00x" credential index in each card */
+  counter-reset: professional;
+}
+
+/* ---------- Card ---------- */
+
+.professional-card {
+  counter-increment: professional;
+  position: relative;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  padding: 28px 26px 24px;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.professional-card::before {
+  /* top accent bar */
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+}
+
+.professional-card::after {
+  /* credential number, e.g. "No. 001" */
+  content: "No. " counter(professional, decimal-leading-zero);
+  position: absolute;
+  top: 22px;
+  right: 26px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-soft);
+  opacity: 0.7;
+}
+
+.professional-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: #cfd5db;
+}
+
+/* ---------- Card content ---------- */
+
+.professional-name {
+  margin: 4px 56px 2px 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.4rem;
+  color: var(--color-ink);
+  letter-spacing: -0.01em;
+}
+
+.professional-title {
+  margin: 0 0 14px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent-dark);
+}
+
+.professional-description {
+  margin: 0 0 22px;
+  font-size: 0.925rem;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+  flex-grow: 1;
+}
+
+/* ---------- Buttons ---------- */
+
+.professional-card-buttons {
+  display: flex;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+
+.professional-card-buttons button {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.professional-card-buttons button:hover {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.professional-card-buttons button:active {
+  transform: translateY(1px);
+}
+
+.professional-card-buttons button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 480px) {
+  .main-page {
+    padding: 40px 16px 64px;
+  }
+
+  .professional-cards-container {
+    grid-template-columns: 1fr;
+  }
+  .professional-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.professional-form input,
+.professional-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  background: #fff;
+  color: var(--color-ink);
+}
+
+.professional-form textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.professional-form input:focus,
+.professional-form textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+}
