@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+build/
+.vite/
+**/.vite/
+
+# Env / secrets
+.env
+.env.local
+*.env
+
+# Logs & OS
+*.log
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc

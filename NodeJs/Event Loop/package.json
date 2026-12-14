@@ -1,0 +1,19 @@
+{
+  "name": "event-loop",
+  "version": "1.0.0",
+  "description": "This project is being created about npm",
+  "keywords": [
+    "Complete",
+    "Code"
+  ],
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
