@@ -1,0 +1,28 @@
+{
+  "name": "demo1",
+  "version": "1.0.0",
+  "description": "A small REST API built with [Express.js](https://expressjs.com/) that manages a list of professionals. This project is meant for **learning** — it shows the four basic operations of almost every backend app, often called **CRUD**:",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Subigyan-ing/workshop-1-node-crud.git"
+  },
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Subigyan-ing/workshop-1-node-crud/issues"
+  },
+  "homepage": "https://github.com/Subigyan-ing/workshop-1-node-crud#readme"
+}

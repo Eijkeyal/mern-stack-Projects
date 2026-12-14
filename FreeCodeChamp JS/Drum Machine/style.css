@@ -1,0 +1,39 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #222;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+#drum-machine {
+  background: #444;
+  padding: 20px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+#display {
+  margin-bottom: 20px;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+#pad-bank {
+  display: grid;
+  grid-template-columns: repeat(3, 80px);
+  gap: 10px;
+}
+
+.drum-pad {
+  height: 80px;
+  font-size: 24px;
+  cursor: pointer;
+}
